@@ -12,6 +12,8 @@ import { formatDate } from '@/lib/utils';
 import { Link } from 'react-router-dom';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import Reveal from '@/components/public/Reveal';
+import ShareIconButton from '@/components/public/ShareIconButton';
+import { publicUrl } from '@/lib/seo';
 
 export default function ArticlesPage() {
   usePageMeta({
@@ -175,55 +177,60 @@ export default function ArticlesPage() {
 
 function PostCard({ post }: { post: Post }) {
   return (
-    <Link
-      to={`/articles/${post.slug}`}
-      aria-label={`Lire l'article : ${post.title}`}
-      className="group block h-full rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-    >
-      <Card className="lift-on-hover flex h-full flex-col">
-        {post.cover_image_url && (
-          <div className="aspect-video overflow-hidden rounded-t-lg">
-            <img
-              src={post.cover_image_url}
-              alt={post.title}
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              loading="lazy"
-            />
+    <Card className="lift-on-hover group relative flex h-full flex-col overflow-hidden">
+      <Link
+        to={`/articles/${post.slug}`}
+        aria-label={`Lire l'article : ${post.title}`}
+        className="absolute inset-0 z-10 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      />
+      <ShareIconButton
+        url={publicUrl(`/articles/${post.slug}`)}
+        title={post.title}
+        label={`l'article ${post.title}`}
+        className="absolute right-3 top-3 z-20"
+      />
+      {post.cover_image_url && (
+        <div className="aspect-video overflow-hidden rounded-t-lg">
+          <img
+            src={post.cover_image_url}
+            alt={post.title}
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            loading="lazy"
+          />
+        </div>
+      )}
+      <CardHeader className="flex-1 pr-12">
+        <CardTitle className="text-lg transition-colors group-hover:text-primary">
+          {post.title}
+        </CardTitle>
+        <CardDescription className="line-clamp-2">
+          {post.summary || 'Cliquez pour lire l\'article...'}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <div className="flex items-center gap-1">
+            <Clock className="h-3 w-3" />
+            <span>{post.reading_time} min</span>
           </div>
-        )}
-        <CardHeader className="flex-1">
-          <CardTitle className="text-lg transition-colors group-hover:text-primary">
-            {post.title}
-          </CardTitle>
-          <CardDescription className="line-clamp-2">
-            {post.summary || 'Cliquez pour lire l\'article...'}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-between text-sm text-muted-foreground">
+          {(post.published_at || post.created_at) && (
             <div className="flex items-center gap-1">
-              <Clock className="h-3 w-3" />
-              <span>{post.reading_time} min</span>
+              <Calendar className="h-3 w-3" />
+              <span>{formatDate(post.published_at || post.created_at)}</span>
             </div>
-            {(post.published_at || post.created_at) && (
-              <div className="flex items-center gap-1">
-                <Calendar className="h-3 w-3" />
-                <span>{formatDate(post.published_at || post.created_at)}</span>
-              </div>
-            )}
-          </div>
-          {post.category && (
-            <Badge variant="secondary" className="mt-2 text-xs">
-              {post.category.name}
-            </Badge>
           )}
-          <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary">
-            Lire l'article
-            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-          </span>
-        </CardContent>
-      </Card>
-    </Link>
+        </div>
+        {post.category && (
+          <Badge variant="secondary" className="mt-2 text-xs">
+            {post.category.name}
+          </Badge>
+        )}
+        <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary">
+          Lire l'article
+          <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+        </span>
+      </CardContent>
+    </Card>
   );
 }
 

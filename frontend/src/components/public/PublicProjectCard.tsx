@@ -4,6 +4,8 @@ import { GithubIcon } from '@/components/ui/social-icons';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { formatDate } from '@/lib/utils';
+import { publicUrl } from '@/lib/seo';
+import ShareIconButton from '@/components/public/ShareIconButton';
 import type { Project } from '@/types';
 
 /**
@@ -21,7 +23,13 @@ export default function PublicProjectCard({ project }: { project: Project }) {
         className="absolute inset-0 z-10 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       />
 
-      <div className="aspect-video overflow-hidden bg-muted">
+      <div className="group/image relative aspect-video overflow-hidden bg-muted">
+        <ShareIconButton
+          url={publicUrl(`/projects/${project.slug}`)}
+          title={project.title}
+          label={`le projet ${project.title}`}
+          className="absolute right-3 top-3"
+        />
         {project.main_image_url ? (
           <img
             src={project.main_image_url}

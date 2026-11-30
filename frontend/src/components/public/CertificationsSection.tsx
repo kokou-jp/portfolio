@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { timelineService } from '@/services/api';
 import type { Certification } from '@/types';
@@ -7,6 +7,8 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ExternalLink, Award } from 'lucide-react';
 import CertificateReaderModal from '@/components/public/CertificateReaderModal';
+import ShareIconButton from '@/components/public/ShareIconButton';
+import { publicUrl } from '@/lib/seo';
 
 export default function CertificationsSection() {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -15,7 +17,10 @@ export default function CertificationsSection() {
     queryFn: () => timelineService.getCertifications(),
   });
 
-  const certifications: Certification[] = certificationsRes?.data || [];
+  const certifications: Certification[] = useMemo(
+    () => certificationsRes?.data || [],
+    [certificationsRes?.data]
+  );
 
   const move = (direction: -1 | 1) => {
     setSelectedIndex((current) =>
@@ -24,6 +29,19 @@ export default function CertificationsSection() {
         : (current + direction + certifications.length) % certifications.length
     );
   };
+
+  // Un lien partagé avec #certification-<id> ouvre directement la bonne fiche.
+  useEffect(() => {
+    const openFromHash = () => {
+      const id = window.location.hash.match(/^#certification-(.+)$/)?.[1];
+      if (!id) return;
+      const index = certifications.findIndex((cert) => cert.id === id);
+      if (index >= 0) setSelectedIndex(index);
+    };
+    openFromHash();
+    window.addEventListener('hashchange', openFromHash);
+    return () => window.removeEventListener('hashchange', openFromHash);
+  }, [certifications]);
 
   if (isLoading) {
     return (
@@ -53,6 +71,7 @@ export default function CertificationsSection() {
             {certifications.map((cert, index) => (
               <Card
                 key={cert.id}
+                id={`certification-${cert.id}`}
                 role="button"
                 tabIndex={0}
                 aria-label={`Lire la certification ${cert.name}`}
@@ -66,6 +85,12 @@ export default function CertificationsSection() {
                 className="group cursor-pointer transition-transform duration-200 hover:scale-[1.02] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-t-lg bg-gradient-to-br from-primary/10 via-background to-cyan-500/10">
+                  <ShareIconButton
+                    url={publicUrl(`/certifications#certification-${cert.id}`)}
+                    title={cert.name}
+                    label={`la certification ${cert.name}`}
+                    className="absolute right-3 top-3"
+                  />
                   <Award className="h-10 w-10 text-primary/30 transition-transform duration-500 group-hover:scale-110" />
                   {cert.image_url && (
                     <img
@@ -121,7 +146,11 @@ export default function CertificationsSection() {
         certification={selectedIndex !== null ? certifications[selectedIndex] : null}
         total={certifications.length}
         index={selectedIndex ?? 0}
-        onOpenChange={(open) => !open && setSelectedIndex(null)}
+        onOpenChange={(open) => {
+          if (open) return;
+          setSelectedIndex(null);
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        }}
         onNavigate={move}
       />
     </section>

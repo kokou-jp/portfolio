@@ -11,6 +11,8 @@ import type { Project } from '@/types';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { FilePreviewModal } from '@/components/media/FilePreviewModal';
 import Reveal from '@/components/public/Reveal';
+import { generateProjectMeta } from '@/lib/seo';
+import ShareButtons from '@/components/public/ShareButtons';
 
 export default function ProjectDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -20,11 +22,13 @@ export default function ProjectDetailPage() {
     enabled: !!slug,
   });
 
+  const seo = projectRes?.data ? generateProjectMeta(projectRes.data) : undefined;
+
   usePageMeta({
-    title: projectRes?.data?.title,
-    description: projectRes?.data?.short_description,
-    image: projectRes?.data?.main_image_url || undefined,
-    canonical: projectRes?.data?.slug ? `https://jeanpaul.dev/projects/${projectRes.data.slug}` : undefined,
+    title: seo?.title,
+    description: seo?.description,
+    image: seo?.image,
+    canonical: seo?.canonical,
   });
 
   if (!slug) return null;
@@ -144,9 +148,10 @@ function ProjectDetail({ project }: { project: Project }) {
               </div>
             </div>
 
-            {(githubButton || demoButton) && (
-              <div className="flex shrink-0 flex-wrap gap-2">{githubButton}{demoButton}</div>
-            )}
+            <div className="flex shrink-0 flex-col items-start gap-2">
+              <div className="flex flex-wrap gap-2">{githubButton}{demoButton}</div>
+              <ShareButtons url={generateProjectMeta(project).canonical} title={project.title} className="text-muted-foreground" />
+            </div>
           </div>
         </header>
       </Reveal>

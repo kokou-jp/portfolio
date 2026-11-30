@@ -5,9 +5,7 @@ import {
   ArrowLeft,
   ArrowUp,
   Calendar,
-  Check,
   Clock,
-  Link2,
   List,
   Tag,
   BookOpen,
@@ -21,6 +19,8 @@ import { formatDate, slugify } from '@/lib/utils';
 import MarkdownRenderer from '@/components/MarkdownRenderer';
 import Reveal from '@/components/public/Reveal';
 import { usePageMeta } from '@/hooks/use-page-meta';
+import { generatePostMeta } from '@/lib/seo';
+import ShareButtons from '@/components/public/ShareButtons';
 
 interface Heading {
   id: string;
@@ -38,11 +38,13 @@ export default function ArticleDetailPage() {
 
   const post = postRes?.data;
 
+  const seo = post ? generatePostMeta(post) : undefined;
+
   usePageMeta({
-    title: post?.title,
-    description: post?.summary ?? undefined,
-    image: post?.cover_image_url || undefined,
-    canonical: post?.slug ? `https://jeanpaul.dev/articles/${post.slug}` : undefined,
+    title: seo?.title,
+    description: seo?.description,
+    image: seo?.image,
+    canonical: seo?.canonical,
   });
 
   if (!slug) return null;
@@ -87,7 +89,6 @@ export default function ArticleDetailPage() {
 
 function ArticleContent({ post }: { post: Post }) {
   const [activeId, setActiveId] = useState('');
-  const [copied, setCopied] = useState(false);
   const [showTop, setShowTop] = useState(false);
 
   const headings = useMemo<Heading[]>(() => {
@@ -113,16 +114,6 @@ function ArticleContent({ post }: { post: Post }) {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, [headings]);
-
-  const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  };
 
   return (
     <>
@@ -160,15 +151,7 @@ function ArticleContent({ post }: { post: Post }) {
                     <Clock className="h-4 w-4" />
                     {post.reading_time || 1} min de lecture
                   </span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 gap-1.5 px-2 text-xs"
-                    onClick={copyLink}
-                  >
-                    {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Link2 className="h-3.5 w-3.5" />}
-                    {copied ? 'Lien copié' : 'Copier le lien'}
-                  </Button>
+                  <ShareButtons url={generatePostMeta(post).canonical} title={post.title} />
                 </div>
               </header>
             </Reveal>

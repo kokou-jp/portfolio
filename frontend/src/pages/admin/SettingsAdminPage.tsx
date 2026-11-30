@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Save, Plus, Trash2, MailCheck, Send } from 'lucide-react';
+import { Save, Plus, Trash2, MailCheck, Send, Share2 } from 'lucide-react';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { useToast } from '@/hooks/use-toast';
 import { gmailService, settingsService } from '@/services/api';
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -120,6 +121,22 @@ export default function SettingsAdminPage() {
     setSettings(updated);
   };
 
+  const shareEnabled = settings.find((s) => s.key === 'share_buttons_enabled')?.value !== 'false';
+
+  const toggleShare = async (checked: boolean) => {
+    setSettings((current) => {
+      const exists = current.some((s) => s.key === 'share_buttons_enabled');
+      return exists
+        ? current.map((s) => s.key === 'share_buttons_enabled' ? { ...s, value: checked ? 'true' : 'false' } : s)
+        : [...current, { key: 'share_buttons_enabled', value: checked ? 'true' : 'false' }];
+    });
+    try {
+      await updateMutation.mutateAsync({ share_buttons_enabled: checked ? 'true' : 'false' });
+    } catch {
+      // Le toast d'erreur est déjà géré par la mutation.
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -128,6 +145,31 @@ export default function SettingsAdminPage() {
           <p className="text-muted-foreground">Modifiez les paramètres de votre site</p>
         </div>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Share2 className="h-5 w-5" /> Autorisation de partage
+          </CardTitle>
+          <CardDescription>
+            Autorise ou interdit l'affichage des icônes de partage sur les projets, certificats,
+            médias, articles et leurs pages de liste.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <label className="flex cursor-pointer items-center gap-3 rounded-lg border p-4">
+            <Checkbox
+              checked={shareEnabled}
+              disabled={updateMutation.isPending}
+              onCheckedChange={(checked) => void toggleShare(checked === true)}
+              aria-label="Activer les boutons de partage"
+            />
+            <span className="text-sm font-medium">
+              {shareEnabled ? 'Boutons de partage activés' : 'Boutons de partage désactivés'}
+            </span>
+          </label>
+        </CardContent>
+      </Card>
 
       <form onSubmit={handleSubmit}>
         <Card>

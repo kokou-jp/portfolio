@@ -29,6 +29,9 @@ export function usePageMeta({
     if (image) {
       setMetaTagProperty('og:image', image);
       setMetaTagProperty('og:image:alt', title || DEFAULT_TITLE);
+    } else {
+      removeMetaTagProperty('og:image');
+      removeMetaTagProperty('og:image:alt');
     }
 
     setMetaTagProperty('og:title', pageTitle);
@@ -43,11 +46,11 @@ export function usePageMeta({
 
     if (canonical) {
       setCanonical(canonical);
+    } else {
+      removeCanonical();
     }
 
-    if (noindex) {
-      setMetaTag('robots', 'noindex, nofollow');
-    }
+    setMetaTag('robots', noindex ? 'noindex, nofollow' : 'index, follow');
   }, [title, description, image, canonical, noindex]);
 }
 
@@ -79,4 +82,12 @@ function setCanonical(url: string) {
     document.head.appendChild(link);
   }
   link.setAttribute('href', url);
+}
+
+function removeMetaTagProperty(property: string) {
+  document.querySelector(`meta[property="${property}"]`)?.remove();
+}
+
+function removeCanonical() {
+  document.querySelector('link[rel="canonical"]')?.remove();
 }

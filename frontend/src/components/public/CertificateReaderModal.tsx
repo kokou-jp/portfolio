@@ -3,6 +3,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import type { Certification } from '@/types';
+import ShareIconButton from '@/components/public/ShareIconButton';
+import { publicUrl } from '@/lib/seo';
 
 interface CertificateReaderModalProps {
   open: boolean;
@@ -45,10 +47,18 @@ export default function CertificateReaderModal({
           <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent" />
 
           <div className="absolute bottom-4 left-5 right-5 flex items-end justify-between gap-3">
-            <Badge className="gap-1.5 bg-white/15 text-white backdrop-blur hover:bg-white/25">
-              <Award className="h-3.5 w-3.5" />
-              Certification
-            </Badge>
+            <div className="flex items-center gap-2">
+              <ShareIconButton
+                url={publicUrl(`/certifications#certification-${certification.id}`)}
+                title={certification.name}
+                label={`la certification ${certification.name}`}
+                alwaysVisible
+              />
+              <Badge className="gap-1.5 bg-white/15 text-white backdrop-blur hover:bg-white/25">
+                <Award className="h-3.5 w-3.5" />
+                Certification
+              </Badge>
+            </div>
 
             {total > 1 && (
               <div className="flex items-center gap-1.5">

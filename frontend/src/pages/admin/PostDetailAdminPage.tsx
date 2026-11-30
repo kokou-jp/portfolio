@@ -6,6 +6,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { postService } from '@/services/api';
 import type { Post } from '@/types';
 import { usePageMeta } from '@/hooks/use-page-meta';
+import { generatePostMeta } from '@/lib/seo';
+import GeneratedMetaCard from '@/components/admin/GeneratedMetaCard';
 
 export default function PostDetailAdminPage() {
   const { id } = useParams<{ id: string }>();
@@ -61,6 +63,7 @@ export default function PostDetailAdminPage() {
                 <p>{post.content}</p>
               </div>
             </div>
+            <GeneratedMetaCard meta={generatePostMeta(post)} />
           </div>
         )}
       </div>

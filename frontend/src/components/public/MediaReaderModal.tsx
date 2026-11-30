@@ -4,6 +4,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { FileAvatar, detectFileKind } from '@/components/media/FileAvatar';
+import DocxPreview from '@/components/media/DocxPreview';
+import ShareIconButton from '@/components/public/ShareIconButton';
+import { publicUrl } from '@/lib/seo';
 import type { Media } from '@/types';
 
 /** Shape minimale acceptée par la lectrice : médias, mais aussi CV. */
@@ -55,6 +58,7 @@ export default function MediaReaderModal({
   if (!media) return null;
 
   const kind = detectFileKind(media.mime_type, media.filename, media.type);
+  const isDocx = /\.docx(\?|$)/i.test(media.filename) || media.mime_type.includes('wordprocessingml.document');
   const previewLabel = {
     image: 'Image',
     pdf: 'Document PDF',
@@ -83,6 +87,13 @@ export default function MediaReaderModal({
           </DialogHeader>
 
           <div className="flex shrink-0 items-center gap-2">
+            <ShareIconButton
+              url={media.id ? publicUrl(`/media#media-${media.id}`) : undefined}
+              title={media.filename}
+              label={`le média ${media.filename}`}
+              alwaysVisible
+              className="bg-primary/10 text-foreground hover:bg-primary/20"
+            />
             {canNavigate && (
               <>
                 <Button size="icon" variant="outline" className="h-8 w-8" onClick={() => go(-1)} aria-label="Média précédent">
@@ -125,6 +136,7 @@ export default function MediaReaderModal({
                 className="h-full w-full rounded-xl bg-white shadow-lg"
               />
             )}
+            {isDocx && <DocxPreview url={media.url} filename={media.filename} />}
             {kind === 'video' && (
               <video controls src={media.url} className="max-h-full max-w-full rounded-xl shadow-xl" />
             )}
@@ -137,7 +149,7 @@ export default function MediaReaderModal({
                 <audio controls src={media.url} className="w-full" />
               </div>
             )}
-            {!['image', 'pdf', 'video', 'audio'].includes(kind) && (
+            {!isDocx && !['image', 'pdf', 'video', 'audio'].includes(kind) && (
               <div className="max-w-lg space-y-5 rounded-2xl border bg-card p-8 text-center shadow-xl">
                 <div className="mx-auto h-28 w-28 overflow-hidden rounded-xl">
                   <FileAvatar

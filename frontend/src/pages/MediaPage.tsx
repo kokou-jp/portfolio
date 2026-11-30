@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { mediaService } from '@/services/api';
 import type { Media } from '@/types';
@@ -10,6 +10,8 @@ import { usePageMeta } from '@/hooks/use-page-meta';
 import { FileAvatar, detectFileKind } from '@/components/media/FileAvatar';
 import Reveal from '@/components/public/Reveal';
 import MediaReaderModal from '@/components/public/MediaReaderModal';
+import ShareIconButton from '@/components/public/ShareIconButton';
+import { publicUrl } from '@/lib/seo';
 
 function getFileTypeCategory(mimeType: string, filename: string, type: string): string {
   const kind = detectFileKind(mimeType, filename, type);
@@ -40,7 +42,23 @@ export default function MediaPage() {
   });
 
   const payload = data?.data as unknown as Media[] | { data: Media[] } | undefined;
-  const mediaItems: Media[] = Array.isArray(payload) ? payload : (payload?.data || []);
+  const mediaItems: Media[] = useMemo(
+    () => (Array.isArray(payload) ? payload : (payload?.data || [])),
+    [payload]
+  );
+
+  // Un lien partagé avec #media-<id> ouvre directement le bon fichier.
+  useEffect(() => {
+    const openFromHash = () => {
+      const id = window.location.hash.match(/^#media-(.+)$/)?.[1];
+      if (!id) return;
+      const index = mediaItems.findIndex((item) => item.id === id);
+      if (index >= 0) setSelectedIndex(index);
+    };
+    openFromHash();
+    window.addEventListener('hashchange', openFromHash);
+    return () => window.removeEventListener('hashchange', openFromHash);
+  }, [mediaItems]);
 
   return (
     <div className="py-16">
@@ -75,6 +93,7 @@ export default function MediaPage() {
               return (
                 <Reveal key={item.id} delay={Math.min(index, 8) * 50}>
                   <Card
+                    id={`media-${item.id}`}
                     role="button"
                     tabIndex={0}
                     aria-label={`Lire le média ${item.filename}`}
@@ -89,6 +108,12 @@ export default function MediaPage() {
                   >
                     <CardContent className="p-0">
                       <div className="relative flex aspect-video items-center justify-center overflow-hidden bg-gradient-to-br from-primary/10 via-background to-cyan-500/10">
+                        <ShareIconButton
+                          url={publicUrl(`/media#media-${item.id}`)}
+                          title={item.filename}
+                          label={`le média ${item.filename}`}
+                          className="absolute right-3 top-3"
+                        />
                         <FileAvatar
                           url={item.url}
                           filename={item.filename}
@@ -126,7 +151,11 @@ export default function MediaPage() {
           items={mediaItems}
           index={selectedIndex ?? 0}
           onIndexChange={setSelectedIndex}
-          onOpenChange={(open) => !open && setSelectedIndex(null)}
+          onOpenChange={(open) => {
+            if (open) return;
+            setSelectedIndex(null);
+            window.history.replaceState(null, '', window.location.pathname + window.location.search);
+          }}
         />
       </div>
     </div>

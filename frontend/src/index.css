@@ -222,6 +222,27 @@ html {
 .article-prose th { background: var(--muted); font-weight: 600; text-align: left; }
 .article-prose hr { border-color: var(--border); margin: 2.5rem 0; }
 
+/* Aperçu DOCX converti (mammoth) */
+.docx-preview {
+  font-size: 15px;
+  line-height: 1.75;
+}
+.docx-preview h1, .docx-preview h2, .docx-preview h3 {
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 1.4em 0 .6em;
+}
+.docx-preview h1 { font-size: 1.8rem; }
+.docx-preview h2 { font-size: 1.4rem; }
+.docx-preview h3 { font-size: 1.15rem; }
+.docx-preview p, .docx-preview ul, .docx-preview ol { margin: 0 0 1em; }
+.docx-preview ul, .docx-preview ol { padding-left: 1.4em; }
+.docx-preview ul { list-style: disc; }
+.docx-preview ol { list-style: decimal; }
+.docx-preview img { max-width: 100%; height: auto; border-radius: .5rem; }
+.docx-preview table { border-collapse: collapse; width: 100%; margin-bottom: 1em; }
+.docx-preview td, .docx-preview th { border: 1px solid #cbd5e1; padding: .5rem .7rem; }
+
 /* Cartes de lecture (projets / articles) */
 .reader-card {
   border-color: color-mix(in srgb, var(--primary) 14%, var(--border));

@@ -17,7 +17,13 @@ class SettingController extends Controller
             'years_experience_count',
             'project_views_count',
             'cv_downloads_count',
+            'share_buttons_enabled',
         ])->pluck('value', 'key')->toArray();
+
+        $settings['share_buttons_enabled'] = filter_var(
+            $settings['share_buttons_enabled'] ?? 'true',
+            FILTER_VALIDATE_BOOLEAN
+        ) ? 'true' : 'false';
 
         return response()->json([
             'success' => true,

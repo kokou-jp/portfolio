@@ -11,6 +11,8 @@ import { projectService } from '@/services/api';
 import type { Project } from '@/types';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { FilePreviewModal } from '@/components/media/FilePreviewModal';
+import { generateProjectMeta } from '@/lib/seo';
+import GeneratedMetaCard from '@/components/admin/GeneratedMetaCard';
 
 export default function ProjectDetailAdminPage() {
   const { id } = useParams<{ id: string }>();
@@ -78,6 +80,7 @@ export default function ProjectDetailAdminPage() {
               <div className="flex justify-between gap-4"><span className="text-muted-foreground">Créé le</span><span className="font-medium">{new Date(project.created_at).toLocaleDateString('fr-FR')}</span></div>
             </CardContent></Card>
             <Card><CardHeader><CardTitle>Compétences</CardTitle></CardHeader><CardContent><div className="flex flex-wrap gap-2">{project.skills?.length ? project.skills.map((s) => <Badge key={s.id} variant="secondary">{s.name}</Badge>) : <p className="text-sm text-muted-foreground">Aucune compétence associée</p>}</div></CardContent></Card>
+            <GeneratedMetaCard meta={generateProjectMeta(project)} />
           </div>
         </div>
       )}
