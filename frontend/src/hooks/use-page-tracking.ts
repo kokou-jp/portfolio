@@ -10,6 +10,12 @@ export function usePageTracking() {
       return;
     }
 
+    // Les détails de projets/articles sont déjà comptés côté serveur
+    // (ProjectController@show / PostController@show) : éviter le double comptage.
+    if (/^\/(projects|articles)\/[^/]+$/.test(path)) {
+      return;
+    }
+
     fetch(`${import.meta.env.VITE_API_URL || '/api'}/page-views`, {
       method: 'POST',
       headers: {

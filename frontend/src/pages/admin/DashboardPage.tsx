@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { dashboardService } from '@/services/api';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import VisitsChart from '@/components/admin/VisitsChart';
+import PopularList from '@/components/admin/PopularList';
 import {
   FolderOpen,
   FileText,
@@ -14,7 +14,6 @@ import {
   Download,
   Eye,
   TrendingUp,
-  ExternalLink,
 } from 'lucide-react';
 
 const statCards = [
@@ -139,135 +138,25 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Visites (30 derniers jours)</CardTitle>
-          <CardDescription>Évolution du nombre de visites</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {visitsLoading ? (
-            <Skeleton className="h-[300px] w-full" />
-          ) : (
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={visitsData}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                <XAxis
-                  dataKey="label"
-                  className="text-xs"
-                  tick={{ fill: 'currentColor' }}
-                />
-                <YAxis
-                  className="text-xs"
-                  tick={{ fill: 'currentColor' }}
-                  allowDecimals={false}
-                />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: 'hsl(var(--background))',
-                    border: '1px solid hsl(var(--border))',
-                    borderRadius: '0.5rem',
-                  }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="count"
-                  stroke="hsl(var(--primary))"
-                  strokeWidth={2}
-                  dot={{ fill: 'hsl(var(--primary))', strokeWidth: 2 }}
-                  activeDot={{ r: 6 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          )}
-        </CardContent>
-      </Card>
+      <VisitsChart data={visitsData} isLoading={visitsLoading} />
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Projets populaires</CardTitle>
-            <CardDescription>Top 5 des projets les plus consultés</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {projectsLoading ? (
-              <div className="space-y-3">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Skeleton key={i} className="h-12 w-full" />
-                ))}
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {projectsData.length === 0 ? (
-                  <p className="text-sm text-muted-foreground py-4 text-center">Aucune donnée</p>
-                ) : (
-                  projectsData.map((project) => (
-                    <div
-                      key={project.trackable_id}
-                      className="flex items-center justify-between py-2 border-b last:border-0"
-                    >
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">{project.title}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {Number(project.views_count).toLocaleString()} vues
-                        </p>
-                      </div>
-                      {project.slug && (
-                        <Button variant="ghost" size="icon" asChild className="shrink-0">
-                          <a href={`/projects/${project.slug}`} target="_blank" rel="noopener noreferrer">
-                            <ExternalLink className="h-4 w-4" />
-                          </a>
-                        </Button>
-                      )}
-                    </div>
-                  ))
-                )}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Articles populaires</CardTitle>
-            <CardDescription>Top 5 des articles les plus consultés</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {postsLoading ? (
-              <div className="space-y-3">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Skeleton key={i} className="h-12 w-full" />
-                ))}
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {postsData.length === 0 ? (
-                  <p className="text-sm text-muted-foreground py-4 text-center">Aucune donnée</p>
-                ) : (
-                  postsData.map((post) => (
-                    <div
-                      key={post.trackable_id}
-                      className="flex items-center justify-between py-2 border-b last:border-0"
-                    >
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">{post.title}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {Number(post.views_count).toLocaleString()} vues
-                        </p>
-                      </div>
-                      {post.slug && (
-                        <Button variant="ghost" size="icon" asChild className="shrink-0">
-                          <a href={`/articles/${post.slug}`} target="_blank" rel="noopener noreferrer">
-                            <ExternalLink className="h-4 w-4" />
-                          </a>
-                        </Button>
-                      )}
-                    </div>
-                  ))
-                )}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        <PopularList
+          title="Projets populaires"
+          description="Top 5 des projets les plus consultés"
+          items={projectsData}
+          baseUrl="/projects/"
+          isLoading={projectsLoading}
+          emptyLabel="Aucun projet enregistré"
+        />
+        <PopularList
+          title="Articles populaires"
+          description="Top 5 des articles les plus consultés"
+          items={postsData}
+          baseUrl="/articles/"
+          isLoading={postsLoading}
+          emptyLabel="Aucun article publié"
+        />
       </div>
     </div>
   );

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\NotificationService;
+
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -40,5 +42,28 @@ class User extends Authenticatable
     public function profile(): HasOne
     {
         return $this->hasOne(Profile::class);
+    }
+
+    /**
+     * Envoi du lien de réinitialisation via le service de notifications
+     * (Gmail API en priorité, mailer Laravel en secours).
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $url = rtrim((string) config('portfolio.frontend_url'), '/')
+            . '/reset-password?' . http_build_query([
+                'token' => $token,
+                'email' => $this->email,
+            ]);
+
+        app(NotificationService::class)->send(
+            $this->email,
+            'Réinitialisation de votre mot de passe',
+            "Bonjour {$this->name},\n\n"
+            . "Veuillez utiliser le lien ci-dessous pour réinitialiser votre mot de passe :\n"
+            . $url . "\n\n"
+            . "Ce lien expire dans 60 minutes. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.\n",
+            config('mail.from.address')
+        );
     }
 }

@@ -156,22 +156,48 @@ class DashboardController extends Controller
      */
     public function popularPosts()
     {
-        $posts = PageView::where('trackable_type', Post::class)
-            ->selectRaw('trackable_id, COUNT(*) as views_count')
-            ->groupBy('trackable_id')
+        // Jointure directe : on ne garde que les articles encore publiés.
+        $posts = PageView::query()
+            ->join('posts', 'posts.id', '=', 'page_views.trackable_id')
+            ->where('page_views.trackable_type', Post::class)
+            ->where('posts.status', 'published')
+            ->selectRaw('posts.id as trackable_id, posts.title, posts.slug, COUNT(page_views.id) as views_count')
+            ->groupBy('posts.id', 'posts.title', 'posts.slug')
             ->orderByDesc('views_count')
             ->limit(5)
-            ->get();
+            ->get()
+            ->map(fn ($post) => [
+                'trackable_id' => (string) $post->trackable_id,
+                'title' => $post->title,
+                'slug' => $post->slug,
+                'views_count' => (string) $post->views_count,
+            ]);
 
-        foreach ($posts as $post) {
-            $postData = Post::find($post->trackable_id);
-            $post->title = $postData ? $postData->title : 'Article supprimé';
-            $post->slug = $postData ? $postData->slug : null;
+        // S'il n'y a pas encore assez de vues enregistrées, on complète avec
+        // les derniers articles publiés pour que le classement reste utile.
+        if ($posts->count() < 5) {
+            $missing = 5 - $posts->count();
+            $usedIds = $posts->pluck('trackable_id')->all();
+
+            Post::query()
+                ->where('status', 'published')
+                ->when(! empty($usedIds), fn ($query) => $query->whereNotIn('id', $usedIds))
+                ->latest('created_at')
+                ->limit($missing)
+                ->get(['id', 'title', 'slug'])
+                ->each(function (Post $post) use ($posts) {
+                    $posts->push([
+                        'trackable_id' => (string) $post->id,
+                        'title' => $post->title,
+                        'slug' => $post->slug,
+                        'views_count' => '0',
+                    ]);
+                });
         }
 
         return response()->json([
             'success' => true,
-            'data' => $posts
+            'data' => $posts->values()
         ]);
     }
 }

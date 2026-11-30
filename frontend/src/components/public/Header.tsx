@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { profileService, cvService } from '@/services/api';
 import type { Profile } from '@/types';
 import { cn } from '@/lib/utils';
-import { FilePreviewModal } from '@/components/media/FilePreviewModal';
+import CvReaderModal from '@/components/public/CvReaderModal';
 
 const navItems = [
   { label: 'Accueil', href: '/' },
@@ -162,11 +162,7 @@ export default function Header() {
         </nav>
       )}
 
-      <FilePreviewModal
-        open={showCv}
-        onOpenChange={setShowCv}
-        item={activeCv ? { url: activeCv.url, title: activeCv.version || 'CV', filename: `${activeCv.version || 'cv'}.pdf`, mimeType: 'application/pdf', type: 'pdf' } : null}
-      />
+      <CvReaderModal open={showCv} cv={activeCv || null} onOpenChange={setShowCv} />
     </header>
   );
 }

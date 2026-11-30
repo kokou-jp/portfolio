@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Calendar, GraduationCap } from 'lucide-react';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { formatDateRange } from '@/lib/utils';
+import Reveal from '@/components/public/Reveal';
 
 export default function EducationsPage() {
   usePageMeta({
@@ -43,10 +44,10 @@ export default function EducationsPage() {
           <div className="relative max-w-3xl mx-auto">
             <div className="absolute left-4 top-0 bottom-0 w-px bg-border -translate-x-1/2" />
             <div className="space-y-8">
-              {educations.map((edu) => (
+              {educations.map((edu, index) => (
+                <Reveal key={edu.id} delay={index * 70}>
                 <div
-                  key={edu.id}
-                  className="relative flex items-start gap-6 cursor-pointer hover:bg-accent/30 rounded-lg p-2 transition-colors"
+                  className="relative flex cursor-pointer items-start gap-6 rounded-lg p-2 transition-colors hover:bg-accent/30"
                   onClick={() => navigate(`/educations/${edu.id}`)}
                 >
                   <div className="absolute left-0 -translate-x-1/2 w-2 h-2 rounded-full bg-primary" />
@@ -72,6 +73,7 @@ export default function EducationsPage() {
                     )}
                   </div>
                 </div>
+                </Reveal>
               ))}
             </div>
           </div>

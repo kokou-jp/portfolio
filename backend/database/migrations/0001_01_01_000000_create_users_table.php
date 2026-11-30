@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
-            $table->string('role')->default('ADMIN'); // ADMIN, EDITOR
+            $table->string('role')->default('EDITOR'); // ADMIN, EDITOR
             $table->rememberToken();
             $table->timestamps();
         });

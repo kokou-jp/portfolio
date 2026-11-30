@@ -9,6 +9,7 @@ import type { Media } from '@/types';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { FilePreviewModal } from '@/components/media/FilePreviewModal';
 import { FileAvatar, detectFileKind } from '@/components/media/FileAvatar';
+import Reveal from '@/components/public/Reveal';
 
 function formatFileSize(bytes: number): string { if (!bytes) return '0 octet'; const k = 1024; const sizes = ['octets','Ko','Mo','Go']; const i = Math.floor(Math.log(bytes)/Math.log(k)); return `${parseFloat((bytes/Math.pow(k,i)).toFixed(2))} ${sizes[i]}`; }
 
@@ -24,11 +25,11 @@ export default function MediaDetailPage() {
   return (
     <div className="py-16">
       <div className="container mx-auto px-4 max-w-4xl">
-        <Button asChild variant="ghost" className="mb-6"><Link to="/media"><ArrowLeft className="mr-2 h-4 w-4" />Retour aux médias</Link></Button>
+        <Reveal className="mb-6"><Button asChild variant="ghost"><Link to="/media"><ArrowLeft className="mr-2 h-4 w-4" />Retour aux médias</Link></Button></Reveal>
         {isLoading ? <div className="space-y-6"><Skeleton className="h-8 w-3/4" /><Skeleton className="aspect-video w-full" /></div>
         : error || !media ? <p className="text-center text-muted-foreground py-12">{error ? 'Erreur lors du chargement du média.' : 'Média introuvable.'}</p>
         : (
-          <div className="space-y-6">
+          <Reveal delay={80}><div className="space-y-6">
             <div className="aspect-video bg-muted rounded-xl overflow-hidden flex items-center justify-center border cursor-pointer" onClick={() => setOpen(true)}>
               <FileAvatar url={media.url} filename={media.filename} mimeType={media.mime_type} type={media.type} className="rounded-none" iconClassName="h-20 w-20" />
             </div>
@@ -45,7 +46,7 @@ export default function MediaDetailPage() {
               </div>
             </div>
             <FilePreviewModal open={open} onOpenChange={setOpen} item={{ url: media.url, title: media.filename, filename: media.filename, mimeType: media.mime_type, type: media.type }} />
-          </div>
+          </div></Reveal>
         )}
       </div>
     </div>

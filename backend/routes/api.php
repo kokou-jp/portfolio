@@ -11,6 +11,9 @@ use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\TimelineController;
 use App\Http\Controllers\CvController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GmailController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingController;
 use Illuminate\Support\Facades\Route;
 
@@ -25,15 +28,16 @@ use Illuminate\Support\Facades\Route;
 // ==========================================
 
 // Page View Tracking
-Route::post('/page-views', [PageViewController::class, 'store']);
+Route::post('/page-views', [PageViewController::class, 'store'])->middleware('throttle:10,1');
 
 // Sitemap & Robots
 Route::get('/sitemap.xml', [SitemapController::class, 'sitemap']);
 Route::get('/robots.txt', [SitemapController::class, 'robots']);
 
 // Auth
-Route::post('/login', [AuthController::class, 'login']);
-Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:60,1');
+Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:3,1');
+Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');
 
 // Profile & Social Links
 Route::get('/profile', [ProfileController::class, 'show']);
@@ -62,7 +66,7 @@ Route::get('/media', [MediaController::class, 'publicIndex']);
 Route::get('/media/{id}', [MediaController::class, 'publicShow']);
 
 // Contact
-Route::post('/contact', [ContactController::class, 'store']);
+Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,1');
 
 // CV
 Route::get('/cv', [CvController::class, 'show']);
@@ -83,6 +87,10 @@ Route::middleware('auth:sanctum')->group(function () {
     // ADMIN ROUTES
     // ==========================================
     Route::prefix('admin')->middleware('role:ADMIN,EDITOR')->group(function () {
+
+        // Recherche globale et notifications
+        Route::get('/search', [SearchController::class, 'index'])->middleware('throttle:60,1');
+        Route::get('/notifications', [NotificationController::class, 'index']);
 
         // Dashboard Stats
         Route::get('/dashboard/stats', [DashboardController::class, 'stats']);
@@ -138,8 +146,14 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/messages', [ContactController::class, 'index']);
         Route::get('/messages/unread-count', [ContactController::class, 'unreadCount']);
         Route::put('/messages/{id}/read', [ContactController::class, 'toggleRead']);
+        Route::put('/messages/{id}/unread', [ContactController::class, 'markUnread']);
+        Route::post('/messages/{id}/reply', [ContactController::class, 'reply'])->middleware('throttle:10,1');
         Route::get('/messages/{id}', [ContactController::class, 'show']);
         Route::delete('/messages/{id}', [ContactController::class, 'destroy']);
+
+        // Gmail API / notifications
+        Route::get('/gmail/status', [GmailController::class, 'status']);
+        Route::post('/gmail/test', [GmailController::class, 'test'])->middleware('throttle:5,1');
 
         // Media
         Route::get('/media', [MediaController::class, 'index']);

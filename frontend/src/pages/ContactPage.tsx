@@ -1,5 +1,6 @@
 ﻿import ContactSection from '@/components/public/ContactSection';
 import { usePageMeta } from '@/hooks/use-page-meta';
+import Reveal from '@/components/public/Reveal';
 
 export default function ContactPage() {
   usePageMeta({
@@ -17,9 +18,9 @@ export default function ContactPage() {
           </p>
         </div> */}
 
-        <div className="max-w-3xl mx-auto">
+        <Reveal className="mx-auto max-w-3xl">
           <ContactSection />
-        </div>
+        </Reveal>
       </div>
     </div>
   );

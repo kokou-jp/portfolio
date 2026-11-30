@@ -19,6 +19,7 @@ use App\Models\Message;
 use App\Models\Setting;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
@@ -27,11 +28,17 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // 1. Admin User
+        $adminPassword = env('ADMIN_PASSWORD');
+
+        if (app()->environment('production') && ! $adminPassword) {
+            throw new RuntimeException('ADMIN_PASSWORD doit être défini avant de seeder en production.');
+        }
+
+        // 1. Admin User (identifiants configurables, jamais codés en dur en production)
         $admin = User::create([
-            'name' => 'Jean Paul',
-            'email' => 'admin@portfolio.com',
-            'password' => Hash::make('password'),
+            'name' => env('ADMIN_NAME', 'Jean Paul'),
+            'email' => env('ADMIN_EMAIL', 'admin@portfolio.com'),
+            'password' => Hash::make($adminPassword ?: 'password'),
             'role' => 'ADMIN',
         ]);
 

@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2, Save, Link as LinkIcon, Upload } from 'lucide-react';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { useToast } from '@/hooks/use-toast';
-import { profileService } from '@/services/api';
+import { mediaService, profileService } from '@/services/api';
 import type { SocialLink } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -59,12 +59,9 @@ export default function ProfileAdminPage() {
       const fd = new FormData();
       fd.append('file', file);
       fd.append('type', 'image');
-      const base = import.meta.env.VITE_API_URL || '/api';
-      const token = localStorage.getItem('auth_token');
-      const res = await fetch(`${base}/admin/media`, { method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: fd });
-      const json = await res.json();
-      if (!res.ok || !json?.data?.url) throw new Error(json?.message || 'Upload échoué');
-      setFormData((p) => ({ ...p, avatar_url: json.data.url }));
+      const response = await mediaService.upload(fd);
+      if (!response?.data?.url) throw new Error('Upload échoué');
+      setFormData((p) => ({ ...p, avatar_url: response.data.url }));
       toast({ title: 'Photo de profil importée' });
     } catch (e) {
       toast({ title: "Impossible d'importer l'image", description: e instanceof Error ? e.message : undefined, variant: 'destructive' });

@@ -17,6 +17,7 @@ import CertificationDetailPage from '@/pages/CertificationDetailPage'
 import EducationsPage from '@/pages/EducationsPage'
 import EducationDetailPage from '@/pages/EducationDetailPage'
 import LoginPage from '@/pages/LoginPage'
+import ResetPasswordPage from '@/pages/ResetPasswordPage'
 import DashboardPage from '@/pages/admin/DashboardPage'
 import AdminRoute from '@/components/AdminRoute'
 import NotFoundPage from '@/pages/NotFoundPage'
@@ -61,6 +62,7 @@ function App() {
             <Route path="/educations/:id" element={<EducationDetailPage />} />
           </Route>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route element={<AdminRoute><AdminLayout /></AdminRoute>}>
             <Route path="/admin" element={<DashboardPage />} />
             <Route path="/admin/profile" element={<ProfileAdminPage />} />

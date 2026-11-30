@@ -25,5 +25,6 @@ WORKDIR /var/www/html
 COPY . /var/www/html
 
 # Expose port 8000 and start php artisan serve
+# Le lien symbolique public/storage est recréé au démarrage (fichiers uploadés).
 EXPOSE 8000
-CMD php artisan serve --host=0.0.0.0 --port=8000
+CMD sh -c "php artisan storage:link --force >/dev/null 2>&1 || true; php artisan serve --host=0.0.0.0 --port=8000"

@@ -13,6 +13,11 @@ import type {
   Post,
   PostCategory,
   Message,
+  MessageReply,
+  GmailStatus,
+  NotificationResult,
+  NotificationData,
+  SearchResults,
   CvFile,
   User,
   LoginResponse,
@@ -45,6 +50,13 @@ export const authService = {
     ),
 
   forgotPassword: (email: string) => api.post('/forgot-password', { email }),
+  resetPassword: (email: string, token: string, password: string) =>
+    api.post('/reset-password', {
+      email,
+      token,
+      password,
+      password_confirmation: password,
+    }),
 };
 
 // ==========================================
@@ -66,7 +78,7 @@ export const profileService = {
 // ==========================================
 
 export const projectService = {
-  getAdminProjectDetail: (id: string) => api.get<ApiResponse<Project>>(`/admin/projects/${id}`),
+  getAdminProjectDetail: (id: string) => api.get<ApiResponse<Project>>(`/admin/projects/${id}`, true),
   getProjects: (params?: Record<string, string>) => {
     const queryString = new URLSearchParams(params || {}).toString();
     return api.get<ApiResponse<PaginatedResponse<Project>>>(`/projects${queryString ? `?${queryString}` : ''}`);
@@ -97,7 +109,7 @@ export const skillService = {
 // ==========================================
 
 export const experienceService = {
-  getExperience: (id: string) => api.get<ApiResponse<Experience>>(`/admin/experiences/${id}`),
+  getExperience: (id: string) => api.get<ApiResponse<Experience>>(`/admin/experiences/${id}`, true),
   getExperiences: () => api.get<ApiResponse<Experience[]>>('/experiences'),
   createExperience: (data: unknown) => api.post<ApiResponse<Experience>>('/admin/experiences', data, true),
   updateExperience: (id: string, data: unknown) => api.put<ApiResponse<Experience>>(`/admin/experiences/${id}`, data, true),
@@ -158,10 +170,15 @@ export const timelineService = {
 // ==========================================
 
 export const postService = {
-  getAdminPostDetail: (id: string) => api.get<ApiResponse<Post>>(`/admin/posts/${id}`),
-  getPosts: (params?: { category?: string; tag?: string; search?: string }) => {
-    const queryString = new URLSearchParams(params || {});
-    const qs = queryString.toString();
+  getAdminPostDetail: (id: string) => api.get<ApiResponse<Post>>(`/admin/posts/${id}`, true),
+  getPosts: (params?: { category?: string; tag?: string; search?: string; page?: number }) => {
+    // URLSearchParams transforme `undefined` en chaîne "undefined" : sans ce
+    // filtre, le backend recevait category=undefined et ne renvoyait aucun article.
+    const qs = new URLSearchParams(
+      Object.entries(params || {})
+        .filter(([, value]) => value !== undefined && value !== null && value !== '')
+        .map(([key, value]) => [key, String(value)])
+    ).toString();
     return api.get<ApiResponse<PaginatedResponse<Post>>>(`/posts${qs ? `?${qs}` : ''}`);
   },
   getPost: (slug: string) => api.get<ApiResponse<Post>>(`/posts/${slug}`),
@@ -180,11 +197,24 @@ export const postService = {
 export const contactService = {
   sendMessage: (data: { name: string; email: string; subject: string; message: string }) =>
     api.post<ApiResponse<Message>>('/contact', data),
-  getMessages: () => api.get<ApiResponse<PaginatedResponse<Message>>>('/admin/messages', true),
+  getMessages: (params?: { q?: string; status?: string; per_page?: number }) => {
+    const qs = new URLSearchParams(
+      Object.entries(params || {})
+        .filter(([, value]) => value !== undefined && value !== '')
+        .map(([key, value]) => [key, String(value)])
+    ).toString();
+    return api.get<ApiResponse<PaginatedResponse<Message>> & { unread_count: number }>(
+      `/admin/messages${qs ? `?${qs}` : ''}`,
+      true
+    );
+  },
   getMessage: (id: string) => api.get<ApiResponse<Message>>(`/admin/messages/${id}`, true),
   getUnreadCount: () =>
     api.get<ApiResponse<{ unread_count: number }>>('/admin/messages/unread-count', true),
   toggleRead: (id: string) => api.put<ApiResponse<Message>>(`/admin/messages/${id}/read`, {}, true),
+  markUnread: (id: string) => api.put<ApiResponse<Message>>(`/admin/messages/${id}/unread`, {}, true),
+  reply: (id: string, body: string) =>
+    api.post<ApiResponse<MessageReply>>(`/admin/messages/${id}/reply`, { body }, true),
   deleteMessage: (id: string) => api.delete<ApiResponse<null>>(`/admin/messages/${id}`, true),
 };
 
@@ -196,15 +226,8 @@ export const mediaService = {
   getMedia: () => api.get<ApiResponse<PaginatedResponse<import('@/types').Media>>>('/admin/media', true),
   getPublicMedia: () => api.get<ApiResponse<PaginatedResponse<import('@/types').Media>>>('/media'),
   getPublicMediaDetail: (id: string) => api.get<ApiResponse<import('@/types').Media>>(`/media/${id}`),
-  upload: (formData: FormData) => {
-    return fetch(`${import.meta.env.VITE_API_URL || '/api'}/admin/media`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
-      },
-      body: formData,
-    }).then((res) => res.json());
-  },
+  upload: (formData: FormData) =>
+    api.post<ApiResponse<import('@/types').Media>>('/admin/media', formData, true),
   delete: (id: string) => api.delete<ApiResponse<null>>(`/admin/media/${id}`, true),
 };
 
@@ -216,15 +239,8 @@ export const cvService = {
   getActive: () => api.get<ApiResponse<CvFile>>('/cv'),
   download: () => api.get<ApiResponse<{ url: string; download_count: number }>>('/cv/download'),
   getAdminCVs: () => api.get<ApiResponse<CvFile[]>>('/admin/cv', true),
-  upload: (formData: FormData) => {
-    return fetch(`${import.meta.env.VITE_API_URL || '/api'}/admin/cv/upload`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
-      },
-      body: formData,
-    }).then((res) => res.json());
-  },
+  upload: (formData: FormData) =>
+    api.post<ApiResponse<CvFile>>('/admin/cv/upload', formData, true),
   update: (id: string, data: { version?: string; status?: 'draft' | 'published'; is_active?: boolean }) =>
     api.put<ApiResponse<CvFile>>(`/admin/cv/${id}`, data, true),
   activate: (id: string) => api.post<ApiResponse<CvFile>>(`/admin/cv/${id}/activate`, {}, true),
@@ -243,6 +259,29 @@ export const dashboardService = {
     api.get<ApiResponse<PopularItem[]>>('/admin/dashboard/popular-projects', true),
   getPopularPosts: () =>
     api.get<ApiResponse<PopularItem[]>>('/admin/dashboard/popular-posts', true),
+};
+
+// ==========================================
+// Gmail / Notifications Services
+// ==========================================
+
+export const gmailService = {
+  getStatus: () => api.get<ApiResponse<GmailStatus>>('/admin/gmail/status', true),
+  sendTest: (to?: string) =>
+    api.post<ApiResponse<NotificationResult>>('/admin/gmail/test', to ? { to } : {}, true),
+};
+
+export const notificationService = {
+  list: (limit = 8) =>
+    api.get<ApiResponse<NotificationData>>(`/admin/notifications?limit=${limit}`, true),
+};
+
+export const searchService = {
+  global: (query: string) =>
+    api.get<ApiResponse<SearchResults>>(
+      `/admin/search?q=${encodeURIComponent(query)}`,
+      true
+    ),
 };
 
 // ==========================================

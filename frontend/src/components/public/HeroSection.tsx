@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { profileService, cvService, settingsService } from '@/services/api';
 import type { Profile, SocialLink, CvFile } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { FilePreviewModal } from '@/components/media/FilePreviewModal';
+import CvReaderModal from '@/components/public/CvReaderModal';
 
 const socialIcons: Record<string, React.ElementType> = {
   github: GithubIcon,
@@ -82,21 +82,33 @@ export default function HeroSection() {
       <div className="container mx-auto px-4 py-20">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div className="space-y-6">
-            <Badge variant="secondary" className="text-xs font-medium">
+            <Badge
+              variant="secondary"
+              className="animate-fade-in-up text-xs font-medium"
+              style={{ animationDelay: '60ms' }}
+            >
+              <span className="mr-2 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
               {profile.availability_status || 'Disponible pour un projet'}
             </Badge>
 
-            <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight">
-              Bonjour, je suis <span className="text-primary">{profile.user?.name || 'Jean Paul'}</span>.
+            <h1
+              className="animate-fade-in-up text-4xl font-extrabold tracking-tight md:text-5xl"
+              style={{ animationDelay: '120ms' }}
+            >
+              Bonjour, je suis{' '}
+              <span className="animate-shine bg-gradient-to-r from-primary via-cyan-500 to-fuchsia-500 bg-clip-text text-transparent">
+                {profile.user?.name || 'Jean Paul'}
+              </span>
+              .
             </h1>
 
-            <p className="text-xl text-muted-foreground max-w-md">
+            <p className="animate-fade-in-up max-w-md text-xl text-muted-foreground" style={{ animationDelay: '200ms' }}>
               {profile.title || 'Développeur Full-Stack'}
               <br />
               {profile.bio || 'Je conçois des applications web modernes, performantes et évolutives.'}
             </p>
 
-            <div className="flex items-center gap-4 pt-2 flex-wrap">
+            <div className="animate-fade-in-up flex flex-wrap items-center gap-4 pt-2" style={{ animationDelay: '280ms' }}>
               <Button size="lg" asChild>
                 <Link to="/projects">
                   Voir mes projets
@@ -118,7 +130,7 @@ export default function HeroSection() {
             </div>
 
             {socialLinks.length > 0 && (
-              <div className="flex items-center gap-3 pt-2">
+              <div className="animate-fade-in-up flex items-center gap-3 pt-2" style={{ animationDelay: '350ms' }}>
                 {socialLinks.slice(0, 4).map((link) => {
                   const Icon = socialIcons[link.icon || link.platform] || ExternalLink;
                   return (
@@ -138,15 +150,15 @@ export default function HeroSection() {
             )}
           </div>
 
-          <div className="flex justify-center lg:justify-end">
+          <div className="animate-fade-in flex justify-center lg:justify-end" style={{ animationDelay: '180ms' }}>
             {profile.avatar_url ? (
               <img
                 src={profile.avatar_url}
                 alt={profile.user?.name || 'Portrait'}
-                className="w-48 h-48 md:w-64 md:h-64 rounded-full object-cover ring-4 ring-muted shadow-xl"
+                className="animate-float h-48 w-48 rounded-full object-cover ring-4 ring-primary/20 shadow-2xl shadow-primary/20 md:h-64 md:w-64"
               />
             ) : (
-              <div className="w-48 h-48 md:w-64 md:h-64 rounded-full bg-muted flex items-center justify-center ring-4 ring-muted shadow-xl">
+              <div className="animate-float flex h-48 w-48 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-cyan-500/20 ring-4 ring-primary/20 shadow-2xl md:h-64 md:w-64">
                 <span className="text-4xl font-bold text-muted-foreground">
                   {profile.user?.name?.charAt(0) || 'J'}
                 </span>
@@ -155,21 +167,19 @@ export default function HeroSection() {
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-4 mt-16 pt-8 border-t border-border">
+        <div className="animate-fade-in-up mt-16 grid grid-cols-3 gap-4 border-t border-border pt-8" style={{ animationDelay: '450ms' }}>
           {stats.map((stat) => (
-            <div key={stat.label} className="text-center">
-              <div className="text-2xl font-bold text-primary">{stat.value}</div>
+            <div key={stat.label} className="group text-center transition-transform duration-300 hover:-translate-y-1">
+              <div className="bg-gradient-to-r from-primary to-cyan-500 bg-clip-text text-2xl font-bold text-transparent">
+                {stat.value}
+              </div>
               <div className="text-sm text-muted-foreground">{stat.label}</div>
             </div>
           ))}
         </div>
       </div>
 
-      <FilePreviewModal
-        open={showCv}
-        onOpenChange={setShowCv}
-        item={activeCv ? { url: activeCv.url, title: activeCv.version || 'CV', filename: `${activeCv.version || 'cv'}.pdf`, mimeType: 'application/pdf', type: 'pdf' } : null}
-      />
+      <CvReaderModal open={showCv} cv={activeCv || null} onOpenChange={setShowCv} />
     </section>
   );
 }

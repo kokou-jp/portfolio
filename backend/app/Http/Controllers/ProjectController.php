@@ -132,6 +132,7 @@ class ProjectController extends Controller
     {
         $project = Project::with(['category', 'skills', 'images'])
             ->where('slug', $slug)
+            ->where('status', 'published')
             ->firstOrFail();
 
         // Increment page view count asynchronously/log
@@ -197,20 +198,16 @@ class ProjectController extends Controller
 
         $project->update($validated);
 
-        // Sync skills
-        if (!empty($skills)) {
-            $project->skills()->sync($skills);
-        }
+        // Sync skills (y compris pour vider la liste)
+        $project->skills()->sync($skills);
 
-        // Recreate gallery
-        if (!empty($gallery)) {
-            $project->images()->delete();
-            foreach ($gallery as $index => $url) {
-                $project->images()->create([
-                    'url' => $url,
-                    'sort_order' => $index
-                ]);
-            }
+        // Recreate gallery (y compris pour vider la galerie)
+        $project->images()->delete();
+        foreach ($gallery as $index => $url) {
+            $project->images()->create([
+                'url' => $url,
+                'sort_order' => $index
+            ]);
         }
 
         return response()->json([

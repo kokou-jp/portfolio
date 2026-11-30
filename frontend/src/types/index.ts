@@ -198,6 +198,17 @@ export interface Tag {
 // Message Types
 // ==========================================
 
+export interface MessageReply {
+  id: string;
+  message_id: string;
+  user_id: string | null;
+  body: string;
+  channel: 'gmail' | 'mail';
+  provider_message_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Message {
   id: string;
   name: string;
@@ -205,6 +216,8 @@ export interface Message {
   subject: string;
   message: string;
   is_read: boolean;
+  replies?: MessageReply[];
+  replies_max_created_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -285,4 +298,62 @@ export interface User {
 export interface LoginResponse {
   token: string;
   user: User;
+}
+
+// ==========================================
+// Gmail / Notifications Types
+// ==========================================
+
+export interface GmailStatus {
+  configured: boolean;
+  enabled: boolean;
+  credentials_valid: boolean;
+  from_address: string | null;
+  admin_email: string | null;
+  fallback_to_mail: boolean;
+}
+
+export interface NotificationResult {
+  sent: boolean;
+  channel: 'gmail' | 'mail' | null;
+  message_id: string | null;
+  error: string | null;
+}
+
+export interface NotificationItem {
+  id: string;
+  type: 'message';
+  title: string;
+  name: string;
+  subject: string;
+  preview: string;
+  is_read: boolean;
+  created_at: string;
+  url: string;
+}
+
+export interface NotificationData {
+  unread_count: number;
+  items: NotificationItem[];
+}
+
+export interface SearchItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  url: string;
+}
+
+export interface SearchGroup {
+  key: string;
+  label: string;
+  icon: string;
+  items: SearchItem[];
+  total: number;
+}
+
+export interface SearchResults {
+  query: string;
+  total: number;
+  groups: SearchGroup[];
 }

@@ -22,3 +22,13 @@ export function formatDateRange(startDate: string | null | undefined, endDate: s
   const end = endDate ? formatDate(endDate) : 'Présent';
   return `${start} — ${end}`;
 }
+
+/** Identifiant d'ancre stable pour les titres d'articles (accents retirés). */
+export function slugify(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}

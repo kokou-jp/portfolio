@@ -20,32 +20,35 @@ class PostController extends Controller
             ->where('status', 'published');
 
         // Search title/content
-        if ($request->has('search')) {
-            $search = $request->input('search');
+        $search = trim((string) $request->input('search', ''));
+        if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
                   ->orWhere('summary', 'like', "%{$search}%");
             });
         }
 
-        // Filter by category slug
-        if ($request->has('category')) {
-            $catSlug = $request->input('category');
+        // Les valeurs "undefined"/"null" envoyées par erreur par un client ne
+        // doivent pas filtrer tous les articles.
+        $catSlug = trim((string) $request->input('category', ''));
+        if ($catSlug !== '' && ! in_array($catSlug, ['undefined', 'null'], true)) {
             $query->whereHas('category', function ($q) use ($catSlug) {
                 $q->where('slug', $catSlug);
             });
         }
 
-        // Filter by tag slug
-        if ($request->has('tag')) {
-            $tagSlug = $request->input('tag');
+        $tagSlug = trim((string) $request->input('tag', ''));
+        if ($tagSlug !== '' && ! in_array($tagSlug, ['undefined', 'null'], true)) {
             $query->whereHas('tags', function ($q) use ($tagSlug) {
                 $q->where('slug', $tagSlug);
             });
         }
 
-        $posts = $query->orderBy('published_at', 'desc')
-            ->paginate($request->input('per_page', 6));
+        // Certains articles n'ont pas encore de date de publication : on
+        // retombe sur created_at pour garder un ordre déterministe.
+        $posts = $query
+            ->orderByRaw('COALESCE(published_at, created_at) DESC')
+            ->paginate(min(max((int) $request->input('per_page', 6), 1), 100));
 
         return response()->json([
             'success' => true,

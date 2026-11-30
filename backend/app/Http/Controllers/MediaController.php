@@ -3,14 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Media;
-use App\Models\CvFile;
-use App\Models\PageView;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Log;
 
 class MediaController extends Controller
 {
+    /** Types de fichiers autorisés dans la médiathèque. */
+    private const ALLOWED_MIMES = 'jpg,jpeg,png,gif,webp,pdf,doc,docx,xls,xlsx,txt';
+
     /**
      * List media library files (Public).
      */
@@ -36,11 +36,9 @@ class MediaController extends Controller
      */
     public function publicShow(string $id)
     {
-        $media = Media::findOrFail($id);
-
         return response()->json([
             'success' => true,
-            'data' => $media
+            'data' => Media::findOrFail($id)
         ]);
     }
 
@@ -74,46 +72,40 @@ class MediaController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'file' => 'required|file|max:10240', // Max 10MB
+            'file' => 'required|file|max:10240|mimes:' . self::ALLOWED_MIMES,
             'type' => 'nullable|string|in:image,pdf,document,other'
         ]);
 
-        if (!$request->file('file')->isValid()) {
+        $file = $request->file('file');
+
+        if (! $file->isValid()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Fichier de téléchargement invalide.'
             ], 400);
         }
 
-        $file = $request->file('file');
-        $originalName = $file->getClientOriginalName();
-        $mime = $file->getClientMimeType();
-        $size = $file->getSize();
+        // getMimeType() est détecté côté serveur (getClientMimeType() est contrôlé par le client).
+        $mime = $file->getMimeType();
 
-        // Determine type if not specified
         $type = $request->input('type');
-        if (!$type) {
-            if (strpos($mime, 'image/') !== false) {
-                $type = 'image';
-            } elseif ($mime === 'application/pdf') {
-                $type = 'pdf';
-            } elseif (in_array($mime, ['application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'])) {
-                $type = 'document';
-            } else {
-                $type = 'other';
-            }
+        if (! $type) {
+            $type = match (true) {
+                str_starts_with($mime, 'image/') => 'image',
+                $mime === 'application/pdf' => 'pdf',
+                str_contains($mime, 'word') || str_contains($mime, 'excel') || str_contains($mime, 'spreadsheet') => 'document',
+                default => 'other',
+            };
         }
 
-        // Store file in public storage folder
         $path = $file->store('media', 'public');
-        $url = Storage::disk('public')->url($path);
 
         $media = Media::create([
-            'filename' => $originalName,
+            'filename' => $file->getClientOriginalName(),
             'path' => $path,
-            'url' => $url,
+            'url' => Storage::disk('public')->url($path),
             'mime_type' => $mime,
-            'file_size' => $size,
+            'file_size' => $file->getSize(),
             'type' => $type
         ]);
 
@@ -131,7 +123,6 @@ class MediaController extends Controller
     {
         $media = Media::findOrFail($id);
 
-        // Delete from local disk
         if (Storage::disk('public')->exists($media->path)) {
             Storage::disk('public')->delete($media->path);
         }
@@ -143,93 +134,4 @@ class MediaController extends Controller
             'message' => 'Fichier supprimé avec succès.'
         ]);
     }
-
-    // ==========================================
-    // CV FILE ENDPOINTS
-    // ==========================================
-
-    /**
-     * Get active CV file info (Public).
-     */
-    public function getCv()
-    {
-        $cv = CvFile::where('is_active', true)->first();
-
-        if (!$cv) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Aucun CV actif disponible.'
-            ], 404);
-        }
-
-        return response()->json([
-            'success' => true,
-            'data' => $cv
-        ]);
-    }
-
-    /**
-     * Upload curriculum vitae (Admin).
-     */
-    public function uploadCv(Request $request)
-    {
-        $request->validate([
-            'file' => 'required|file|mimes:pdf|max:5120', // Max 5MB PDF
-            'version' => 'nullable|string'
-        ]);
-
-        $file = $request->file('file');
-        $path = $file->store('cv', 'public');
-        $url = Storage::disk('public')->url($path);
-
-        // Deactivate older CVs
-        CvFile::where('is_active', true)->update(['is_active' => false]);
-
-        $cv = CvFile::create([
-            'version' => $request->input('version', 'v' . date('Ymd')),
-            'file_path' => $path,
-            'url' => $url,
-            'is_active' => true,
-            'download_count' => 0
-        ]);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'CV mis en ligne avec succès.',
-            'data' => $cv
-        ], 201);
-    }
-
-    /**
-     * Download CV file & increment counter (Public).
-     */
-    public function downloadCv(Request $request)
-    {
-        $cv = CvFile::where('is_active', true)->first();
-
-        if (!$cv) {
-            return response()->json(['success' => false, 'message' => 'CV indisponible.'], 404);
-        }
-
-        // Increment count
-        $cv->increment('download_count');
-
-        // Track page view / download action
-        PageView::create([
-            'page_path' => '/cv/download',
-            'ip_address' => sha1($request->ip()),
-            'user_agent' => $request->userAgent(),
-            'referer' => $request->header('referer'),
-            'trackable_id' => $cv->id,
-            'trackable_type' => CvFile::class
-        ]);
-
-        return response()->json([
-            'success' => true,
-            'url' => $cv->url,
-            'downloads' => $cv->download_count
-        ]);
-    }
 }
-
-

@@ -1,12 +1,14 @@
-﻿import { useNavigate } from 'react-router-dom';
+﻿import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { timelineService } from '@/services/api';
 import type { Certification } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ExternalLink, Award } from 'lucide-react';
+import { ArrowRight, Award, ExternalLink } from 'lucide-react';
 import { usePageMeta } from '@/hooks/use-page-meta';
+import Reveal from '@/components/public/Reveal';
+import CertificateReaderModal from '@/components/public/CertificateReaderModal';
 
 export default function CertificationsPage() {
   usePageMeta({
@@ -14,7 +16,7 @@ export default function CertificationsPage() {
     description: 'Découvrez mes certifications et reconnaissances professionnelles.',
   });
 
-  const navigate = useNavigate();
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const { data, isLoading } = useQuery({
     queryKey: ['certifications', 'public'],
     queryFn: () => timelineService.getCertifications(),
@@ -22,15 +24,25 @@ export default function CertificationsPage() {
 
   const certifications: Certification[] = data?.data || [];
 
+  const move = (direction: -1 | 1) => {
+    setSelectedIndex((current) =>
+      current === null || certifications.length === 0
+        ? current
+        : (current + direction + certifications.length) % certifications.length
+    );
+  };
+
   return (
     <div className="py-16">
       <div className="container mx-auto px-4">
-        <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold mb-4">Certifications</h1>
+        <Reveal className="text-center mb-12">
+          <h1 className="bg-gradient-to-br from-foreground via-foreground to-foreground/60 bg-clip-text text-4xl font-bold text-transparent mb-4 sm:text-5xl">
+            Certifications
+          </h1>
           <p className="text-muted-foreground max-w-2xl mx-auto">
             Reconnaissances professionnelles et certifications obtenues au cours de ma carrière.
           </p>
-        </div>
+        </Reveal>
 
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -51,61 +63,86 @@ export default function CertificationsPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {certifications.map((cert, index) => (
-              <Card
-                key={cert.id}
-                className="group transition-transform duration-200 hover:scale-[1.02] cursor-pointer"
-                onClick={() => navigate(`/certifications/${cert.id}`)}
-              >
-                <div className="aspect-video overflow-hidden rounded-t-lg bg-muted flex items-center justify-center relative">
-                  <Award className="h-10 w-10 text-muted-foreground" />
-                  {cert.image_url && (
-                    <img
-                      src={cert.image_url}
-                      alt={cert.name}
-                      className="absolute inset-0 h-full w-full object-cover"
-                      loading={index < 3 ? 'eager' : 'lazy'}
-                      decoding="async"
-                      onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                    />
-                  )}
-                </div>
-                <CardHeader>
-                  <div className="flex items-start justify-between">
-                    <CardTitle className="flex items-center gap-2">
-                      <Award className="h-5 w-5 text-primary" />
-                      <span>{cert.name}</span>
-                    </CardTitle>
-                    <Badge variant="outline" className="text-xs">
-                      {new Date(cert.issue_date).getFullYear()}
-                    </Badge>
+              <Reveal key={cert.id} delay={Math.min(index, 6) * 60}>
+                <Card
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Lire la certification ${cert.name}`}
+                  onClick={() => setSelectedIndex(index)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      setSelectedIndex(index);
+                    }
+                  }}
+                  className="lift-on-hover group flex h-full cursor-pointer flex-col overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  <div className="relative flex aspect-video items-center justify-center overflow-hidden bg-gradient-to-br from-primary/10 via-background to-cyan-500/10">
+                    <Award className="h-10 w-10 text-primary/30 transition-transform duration-500 group-hover:scale-110" />
+                    {cert.image_url && (
+                      <img
+                        src={cert.image_url}
+                        alt={cert.name}
+                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        loading={index < 3 ? 'eager' : 'lazy'}
+                        decoding="async"
+                        onError={(event) => { event.currentTarget.style.display = 'none'; }}
+                      />
+                    )}
+                    <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs font-medium text-white opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">
+                      Voir la fiche
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </span>
                   </div>
-                  <CardDescription>{cert.organization}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {cert.credential_url && (
-                    <a
-                      href={cert.credential_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center text-sm text-primary hover:underline"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <ExternalLink className="h-4 w-4 mr-1" />
-                      Vérifier le certificat
-                    </a>
-                  )}
-                  {cert.credential_id && (
-                    <p className="text-xs text-muted-foreground mt-2">
-                      ID: {cert.credential_id}
-                    </p>
-                  )}
-                </CardContent>
-              </Card>
+
+                  <CardHeader className="flex-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <CardTitle className="flex items-center gap-2 text-lg">
+                        <Award className="h-5 w-5 shrink-0 text-primary" />
+                        <span>{cert.name}</span>
+                      </CardTitle>
+                      <Badge variant="outline" className="shrink-0 text-xs">
+                        {new Date(cert.issue_date).getFullYear()}
+                      </Badge>
+                    </div>
+                    <CardDescription>{cert.organization}</CardDescription>
+                  </CardHeader>
+
+                  <CardContent>
+                    <div className="flex items-center justify-between gap-3 border-t pt-4">
+                      {cert.credential_url ? (
+                        <a
+                          href={cert.credential_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center text-sm text-primary hover:underline"
+                          onClick={(event) => event.stopPropagation()}
+                          onKeyDown={(event) => event.stopPropagation()}
+                        >
+                          <ExternalLink className="h-4 w-4 mr-1" />
+                          Vérifier
+                        </a>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Certification vérifiée</span>
+                      )}
+                      <span className="text-xs font-medium text-primary">Lire →</span>
+                    </div>
+                  </CardContent>
+                </Card>
+              </Reveal>
             ))}
           </div>
         )}
+
+        <CertificateReaderModal
+          open={selectedIndex !== null}
+          certification={selectedIndex !== null ? certifications[selectedIndex] : null}
+          total={certifications.length}
+          index={selectedIndex ?? 0}
+          onOpenChange={(open) => !open && setSelectedIndex(null)}
+          onNavigate={move}
+        />
       </div>
     </div>
   );
 }
-

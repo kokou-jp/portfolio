@@ -7,6 +7,7 @@ import EducationsSection from '@/components/public/EducationsSection';
 import CertificationsSection from '@/components/public/CertificationsSection';
 import ContactSection from '@/components/public/ContactSection';
 import StructuredData from '@/components/StructuredData';
+import Reveal from '@/components/public/Reveal';
 import { usePageMeta } from '@/hooks/use-page-meta';
 
 export default function HomePage() {
@@ -19,15 +20,13 @@ export default function HomePage() {
     <>
       <StructuredData />
       <HeroSection />
-      <AboutSection />
-      <SkillsSection />
-      <ProjectsSection />
-      <ExperiencesSection />
-      <EducationsSection />
-      <CertificationsSection />
-      <ContactSection />
+      <Reveal><AboutSection /></Reveal>
+      <Reveal delay={60}><SkillsSection /></Reveal>
+      <Reveal delay={80}><ProjectsSection /></Reveal>
+      <Reveal delay={60}><ExperiencesSection /></Reveal>
+      <Reveal delay={60}><EducationsSection /></Reveal>
+      <Reveal delay={60}><CertificationsSection /></Reveal>
+      <Reveal delay={80}><ContactSection /></Reveal>
     </>
   );
 }
-
-

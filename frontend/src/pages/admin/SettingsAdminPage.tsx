@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Save, Plus, Trash2 } from 'lucide-react';
+import { Save, Plus, Trash2, MailCheck, Send } from 'lucide-react';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { useToast } from '@/hooks/use-toast';
-import { settingsService } from '@/services/api';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { gmailService, settingsService } from '@/services/api';
+import { ApiError } from '@/lib/api';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -37,6 +39,31 @@ export default function SettingsAdminPage() {
   const [settings, setSettings] = useState<SettingEntry[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [resetTarget, setResetTarget] = useState<string | null>(null);
+  const [testEmail, setTestEmail] = useState('');
+
+  const { data: gmailStatus, isLoading: gmailLoading, refetch: refetchGmail } = useQuery({
+    queryKey: ['gmail', 'status'],
+    queryFn: gmailService.getStatus,
+  });
+
+  const gmailTestMutation = useMutation({
+    mutationFn: () => gmailService.sendTest(testEmail || undefined),
+    onSuccess: (response) => {
+      toast({
+        title: response.data.sent ? 'E-mail de test envoyé' : 'Envoi impossible',
+        description: response.message,
+        variant: response.data.sent ? 'default' : 'destructive',
+      });
+      refetchGmail();
+    },
+    onError: (error) => {
+      toast({
+        title: 'Test Gmail impossible',
+        description: error instanceof ApiError ? error.message : 'Une erreur est survenue.',
+        variant: 'destructive',
+      });
+    },
+  });
 
   const { data, isLoading } = useQuery({
     queryKey: ['settings', 'admin'],
@@ -175,6 +202,67 @@ export default function SettingsAdminPage() {
           </CardContent>
         </Card>
       </form>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <MailCheck className="h-5 w-5" /> Notifications Gmail
+          </CardTitle>
+          <CardDescription>
+            Gmail API envoie les notifications de contact, les réponses et les liens de
+            réinitialisation. Le mailer Laravel prend le relais si Gmail est indisponible.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {gmailLoading ? (
+            <Skeleton className="h-10 w-full" />
+          ) : (
+            <>
+              <div className="flex flex-wrap gap-2">
+                <Badge variant={gmailStatus?.data.configured ? 'default' : 'secondary'}>
+                  {gmailStatus?.data.configured ? 'Configuré' : 'Non configuré'}
+                </Badge>
+                <Badge variant={gmailStatus?.data.credentials_valid ? 'default' : 'secondary'}>
+                  {gmailStatus?.data.credentials_valid ? 'Jeton OAuth valide' : 'Jeton OAuth invalide'}
+                </Badge>
+                <Badge variant={gmailStatus?.data.fallback_to_mail ? 'outline' : 'secondary'}>
+                  {gmailStatus?.data.fallback_to_mail ? 'Secours actif' : 'Secours désactivé'}
+                </Badge>
+              </div>
+
+              <p className="text-sm text-muted-foreground">
+                Expéditeur : {gmailStatus?.data.from_address || 'non défini'} ·
+                Notification à : {gmailStatus?.data.admin_email || 'non défini'}
+              </p>
+
+              {!gmailStatus?.data.configured && (
+                <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+                  Renseignez les variables GMAIL_* dans le fichier .env du backend pour activer
+                  l'API Gmail. Sans cela, les e-mails passent par le mailer Laravel configuré.
+                </p>
+              )}
+
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Input
+                  type="email"
+                  value={testEmail}
+                  onChange={(event) => setTestEmail(event.target.value)}
+                  placeholder="destinataire@exemple.com (optionnel)"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => gmailTestMutation.mutate()}
+                  disabled={gmailTestMutation.isPending}
+                >
+                  <Send className="mr-2 h-4 w-4" />
+                  {gmailTestMutation.isPending ? 'Envoi...' : 'Envoyer un test'}
+                </Button>
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
 
       <AlertDialog open={!!resetTarget} onOpenChange={() => setResetTarget(null)}>
         <AlertDialogContent>

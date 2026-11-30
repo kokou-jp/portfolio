@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { authService } from '@/services/api';
+import { setUnauthorizedHandler } from '@/lib/api';
 import type { User, ApiResponse } from '@/types';
 
 interface AuthContextType {
@@ -19,38 +20,56 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const storedToken = localStorage.getItem('auth_token');
-    const storedUser = localStorage.getItem('auth_user');
-    if (storedToken && storedUser) {
-      setToken(storedToken);
-      setUser(JSON.parse(storedUser) as User);
-    }
-    setLoading(false);
+    let active = true;
+
+    const verifyToken = async () => {
+      const storedToken = localStorage.getItem('auth_token');
+
+      if (!storedToken) {
+        localStorage.removeItem('auth_user');
+        if (active) setLoading(false);
+        return;
+      }
+
+      try {
+        // Le rôle est toujours repris depuis le serveur : aucune confiance
+        // dans le rôle éventuellement stocké dans localStorage.
+        const response = await authService.me();
+        if (!active) return;
+
+        const userData = response.data as User;
+        setToken(storedToken);
+        setUser(userData);
+        localStorage.setItem('auth_user', JSON.stringify(userData));
+      } catch {
+        localStorage.removeItem('auth_token');
+        localStorage.removeItem('auth_user');
+        if (active) {
+          setToken(null);
+          setUser(null);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    verifyToken();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const verifyToken = async () => {
-    const storedToken = localStorage.getItem('auth_token');
-    if (!storedToken) {
-      return;
-    }
-
-    try {
-      const response = await authService.me();
-      const userData = response.data as User;
-      setToken(storedToken);
-      setUser(userData);
-    } catch {
+  // Toute réponse 401 déconnecte l'utilisateur, y compris sur les uploads.
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
       localStorage.removeItem('auth_token');
       localStorage.removeItem('auth_user');
       setToken(null);
       setUser(null);
-    } finally {
-      setLoading(false);
-    }
-  };
+    });
 
-  useEffect(() => {
-    verifyToken();
+    return () => setUnauthorizedHandler(() => {});
   }, []);
 
   const login = async (email: string, password: string) => {
@@ -64,7 +83,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     if (token) {
-      await authService.logout();
+      try {
+        await authService.logout();
+      } catch {
+        // La déconnexion locale doit toujours avoir lieu, même si l'API échoue.
+      }
     }
     localStorage.removeItem('auth_token');
     localStorage.removeItem('auth_user');

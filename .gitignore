@@ -12,6 +12,7 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+*.kilo
 
 # Project specific
 /backend/.env

@@ -8,6 +8,7 @@ import { timelineService } from '@/services/api';
 import type { Education } from '@/types';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { formatDateRange } from '@/lib/utils';
+import Reveal from '@/components/public/Reveal';
 
 export default function EducationDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -31,12 +32,14 @@ export default function EducationDetailPage() {
   return (
     <div className="py-16">
       <div className="container mx-auto px-4 max-w-4xl">
-        <Button asChild variant="ghost" className="mb-6">
-          <Link to="/educations">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Retour aux formations
-          </Link>
-        </Button>
+        <Reveal className="mb-6">
+          <Button asChild variant="ghost">
+            <Link to="/educations">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Retour aux formations
+            </Link>
+          </Button>
+        </Reveal>
 
         {isLoading ? (
           <div className="space-y-6">
@@ -52,6 +55,7 @@ export default function EducationDetailPage() {
         ) : !education ? (
           <p className="text-center text-muted-foreground">Formation introuvable.</p>
         ) : (
+          <Reveal delay={80}>
           <div className="space-y-6">
             <div className="flex items-start justify-between flex-wrap gap-2">
               <h1 className="text-3xl font-bold flex items-center gap-2">
@@ -87,6 +91,7 @@ export default function EducationDetailPage() {
               )}
             </div>
           </div>
+          </Reveal>
         )}
       </div>
     </div>

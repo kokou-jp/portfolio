@@ -1,10 +1,19 @@
+import { isValidElement, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import rehypeHighlight from 'rehype-highlight';
 import 'highlight.js/styles/github-dark.css';
+import { slugify } from '@/lib/utils';
 
 interface MarkdownRendererProps {
   content: string;
   className?: string;
+}
+
+function textFrom(children: ReactNode): string {
+  if (typeof children === 'string' || typeof children === 'number') return String(children);
+  if (Array.isArray(children)) return children.map(textFrom).join('');
+  if (isValidElement<{ children?: ReactNode }>(children)) return textFrom(children.props.children);
+  return '';
 }
 
 export default function MarkdownRenderer({ content, className }: MarkdownRendererProps) {
@@ -13,35 +22,54 @@ export default function MarkdownRenderer({ content, className }: MarkdownRendere
       <ReactMarkdown
         rehypePlugins={[rehypeHighlight]}
         components={{
-          h1: ({ node: _node, ...props }) => <h1 className="text-3xl font-bold my-6" {...props} />,
-          h2: ({ node: _node, ...props }) => <h2 className="text-2xl font-bold my-5" {...props} />,
-          h3: ({ node: _node, ...props }) => <h3 className="text-xl font-semibold my-4" {...props} />,
-          h4: ({ node: _node, ...props }) => <h4 className="text-lg font-medium my-3" {...props} />,
-          p: ({ node: _node, ...props }) => <p className="my-4 leading-relaxed" {...props} />,
-          ul: ({ node: _node, ...props }) => <ul className="my-4 ml-6 list-disc" {...props} />,
-          ol: ({ node: _node, ...props }) => <ol className="my-4 ml-6 list-decimal" {...props} />,
-          li: ({ node: _node, ...props }) => <li className="my-1" {...props} />,
-          a: ({ node: _node, ...props }) => <a className="text-primary hover:underline" {...props} />,
-          code: ({ node: _node, inline, ...props }: any) => {
-            if (inline) {
-              return <code className="px-1 py-0.5 text-sm bg-secondary rounded" {...props} />;
-            }
-            return <code {...props} />;
+          h1: ({ node: _node, children, ...props }) => (
+            <h1 id={slugify(textFrom(children))} {...props}>{children}</h1>
+          ),
+          h2: ({ node: _node, children, ...props }) => (
+            <h2 id={slugify(textFrom(children))} {...props}>{children}</h2>
+          ),
+          h3: ({ node: _node, children, ...props }) => (
+            <h3 id={slugify(textFrom(children))} {...props}>{children}</h3>
+          ),
+          h4: ({ node: _node, children, ...props }) => (
+            <h4 id={slugify(textFrom(children))} {...props}>{children}</h4>
+          ),
+          p: ({ node: _node, ...props }) => <p {...props} />,
+          ul: ({ node: _node, ...props }) => <ul {...props} />,
+          ol: ({ node: _node, ...props }) => <ol {...props} />,
+          li: ({ node: _node, ...props }) => <li {...props} />,
+          a: ({ node: _node, href, children, ...props }) => (
+            <a
+              href={href}
+              target={href?.startsWith('http') ? '_blank' : undefined}
+              rel={href?.startsWith('http') ? 'noopener noreferrer' : undefined}
+              {...props}
+            >
+              {children}
+            </a>
+          ),
+          // react-markdown v10 ne transmet plus `inline` : les blocs rehype-highlight
+          // portent `hljs`/`language-*`, les autres sont du code en ligne.
+          code: ({ node: _node, children, className: codeClass, ...props }) => {
+            const isBlock = /(^|\s)(hljs|language-)/.test(codeClass ?? '');
+            return (
+              <code className={isBlock ? codeClass : undefined} {...props}>
+                {children}
+              </code>
+            );
           },
-          pre: ({ node: _node, ...props }) => <pre className="bg-secondary rounded-lg p-4 my-4 overflow-x-auto" {...props} />,
-          blockquote: ({ node: _node, ...props }) => (
-            <blockquote className="border-l-4 border-primary pl-4 italic my-4" {...props} />
-          ),
+          pre: ({ node: _node, ...props }) => <pre {...props} />,
+          blockquote: ({ node: _node, ...props }) => <blockquote {...props} />,
           img: ({ node: _node, ...props }) => (
-            <img className="max-w-full rounded-lg my-4" {...props} alt={props.alt || ''} />
+            <img {...props} alt={props.alt || ''} loading="lazy" />
           ),
-          table: ({ node: _node, ...props }) => (
-            <div className="overflow-x-auto my-4">
-              <table className="border-collapse w-full" {...props} />
+          table: ({ node: _node, children, ...props }) => (
+            <div className="my-5 overflow-x-auto rounded-lg border">
+              <table {...props}>{children}</table>
             </div>
           ),
-          th: ({ node: _node, ...props }) => <th className="border p-2 text-left" {...props} />,
-          td: ({ node: _node, ...props }) => <td className="border p-2" {...props} />,
+          th: ({ node: _node, ...props }) => <th {...props} />,
+          td: ({ node: _node, ...props }) => <td {...props} />,
         }}
       >
         {content}

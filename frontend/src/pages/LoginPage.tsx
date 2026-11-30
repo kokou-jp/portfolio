@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
+import { authService } from '@/services/api';
 import { ApiError } from '@/lib/api';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -23,6 +24,9 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showForgot, setShowForgot] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotSending, setForgotSending] = useState(false);
 
   const from = (location.state as { from?: { pathname: string } } | null)?.from?.pathname || '/admin';
 
@@ -35,6 +39,23 @@ export default function LoginPage() {
   if (isAuthenticated) {
     return null;
   }
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setForgotSending(true);
+    try {
+      await authService.forgotPassword(forgotEmail);
+      toast({
+        title: 'E-mail envoyé',
+        description: 'Si cette adresse existe, un lien de réinitialisation vient de lui être envoyé.',
+      });
+      setShowForgot(false);
+    } catch {
+      toast({ title: 'Impossible d\'envoyer le lien.', variant: 'destructive' });
+    } finally {
+      setForgotSending(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,7 +109,34 @@ export default function LoginPage() {
             <Button type="submit" className="w-full" disabled={isSubmitting}>
               {isSubmitting ? 'Connexion...' : 'Se connecter'}
             </Button>
+            <button
+              type="button"
+              onClick={() => {
+                setForgotEmail(email);
+                setShowForgot((value) => !value);
+              }}
+              className="w-full text-center text-sm text-muted-foreground hover:text-primary hover:underline"
+            >
+              Mot de passe oublié ?
+            </button>
           </form>
+
+          {showForgot && (
+            <form onSubmit={handleForgotPassword} className="mt-4 space-y-3 border-t pt-4">
+              <Label htmlFor="forgot-email">Votre adresse e-mail</Label>
+              <Input
+                id="forgot-email"
+                type="email"
+                required
+                value={forgotEmail}
+                onChange={(event) => setForgotEmail(event.target.value)}
+                placeholder="vous@exemple.com"
+              />
+              <Button type="submit" variant="outline" className="w-full" disabled={forgotSending}>
+                {forgotSending ? 'Envoi...' : 'Envoyer le lien de réinitialisation'}
+              </Button>
+            </form>
+          )}
         </CardContent>
       </Card>
     </div>

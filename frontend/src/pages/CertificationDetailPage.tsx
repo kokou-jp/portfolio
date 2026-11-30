@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { timelineService } from '@/services/api';
 import type { Certification } from '@/types';
 import { usePageMeta } from '@/hooks/use-page-meta';
+import Reveal from '@/components/public/Reveal';
 
 export default function CertificationDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -28,12 +29,14 @@ export default function CertificationDetailPage() {
   return (
     <div className="py-16">
       <div className="container mx-auto px-4 max-w-4xl">
-        <Button asChild variant="ghost" className="mb-6">
-          <Link to="/certifications">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Retour aux certifications
-          </Link>
-        </Button>
+        <Reveal className="mb-6">
+          <Button asChild variant="ghost">
+            <Link to="/certifications">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Retour aux certifications
+            </Link>
+          </Button>
+        </Reveal>
 
         {isLoading ? (
           <div className="space-y-6">
@@ -49,6 +52,7 @@ export default function CertificationDetailPage() {
         ) : !certification ? (
           <p className="text-center text-muted-foreground">Certification introuvable.</p>
         ) : (
+          <Reveal delay={80}>
           <div className="space-y-6">
             {certification.image_url && (
               <div className="aspect-video overflow-hidden rounded-lg bg-muted flex items-center justify-center relative">
@@ -104,6 +108,7 @@ export default function CertificationDetailPage() {
               )}
             </div>
           </div>
+          </Reveal>
         )}
       </div>
     </div>

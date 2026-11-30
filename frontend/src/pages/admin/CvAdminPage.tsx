@@ -14,7 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { FilePreviewModal } from '@/components/media/FilePreviewModal';
+import CvReaderModal from '@/components/public/CvReaderModal';
 import { FileAvatar } from '@/components/media/FileAvatar';
 import { cn } from '@/lib/utils';
 
@@ -248,7 +248,7 @@ export default function CvAdminPage() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <FilePreviewModal open={!!preview} onOpenChange={(o) => { if (!o) setPreview(null); }} item={preview ? { url: preview.url, title: preview.version || 'CV', filename: `${preview.version || 'cv'}.pdf`, mimeType: 'application/pdf', type: 'pdf' } : null} />
+      <CvReaderModal open={!!preview} cv={preview} onOpenChange={(o) => { if (!o) setPreview(null); }} />
     </div>
   );
 }

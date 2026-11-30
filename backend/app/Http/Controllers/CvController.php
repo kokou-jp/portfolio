@@ -32,7 +32,7 @@ class CvController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'T�l�chargement enregistr�.',
+            'message' => 'Téléchargement enregistré.',
             'data' => [
                 'url' => $cv->url,
                 'download_count' => $cv->download_count
@@ -67,7 +67,7 @@ class CvController extends Controller
         try {
             $file = $request->file('file');
             $path = $file->store('cv', 'public');
-            $url = asset('storage/' . $path);
+            $url = Storage::disk('public')->url($path);
 
             $isFirst = CvFile::count() === 0;
             $status = $validated['status'] ?? ($isFirst ? 'published' : 'draft');
@@ -156,8 +156,8 @@ class CvController extends Controller
         $cv = CvFile::findOrFail($id);
 
         // Delete the file from storage
-        if (Storage::exists('public/' . $cv->file_path)) {
-            Storage::delete('public/' . $cv->file_path);
+        if (Storage::disk('public')->exists($cv->file_path)) {
+            Storage::disk('public')->delete($cv->file_path);
         }
 
         $cv->delete();

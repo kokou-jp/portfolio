@@ -1,16 +1,14 @@
 ﻿import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ExternalLink, Search } from 'lucide-react';
-import { GithubIcon } from '@/components/ui/social-icons';
-import { Link } from 'react-router-dom';
+import { Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { projectService } from '@/services/api';
 import type { Category, Project } from '@/types';
 import { usePageMeta } from '@/hooks/use-page-meta';
+import Reveal from '@/components/public/Reveal';
+import PublicProjectCard from '@/components/public/PublicProjectCard';
 
 export default function ProjectsPage() {
   usePageMeta({ title: 'Projets', description: 'Découvrez mes projets professionnels et personnels.' });
@@ -66,12 +64,24 @@ export default function ProjectsPage() {
             {featured.length > 0 && (
               <section>
                 <h2 className="text-xl font-semibold mb-4">Projets vedettes</h2>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">{featured.map((p) => <ProjectCard key={p.id} project={p} />)}</div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {featured.map((p, index) => (
+                    <Reveal key={p.id} delay={index * 70}>
+                      <PublicProjectCard project={p} />
+                    </Reveal>
+                  ))}
+                </div>
               </section>
             )}
             <section>
               {featured.length > 0 && <h2 className="text-xl font-semibold mb-4">Tous les projets</h2>}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">{(featured.length > 0 ? others : filtered).map((p) => <ProjectCard key={p.id} project={p} />)}</div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {(featured.length > 0 ? others : filtered).map((p, index) => (
+                  <Reveal key={p.id} delay={Math.min(index, 6) * 60}>
+                    <PublicProjectCard project={p} />
+                  </Reveal>
+                ))}
+              </div>
             </section>
           </div>
         )}
@@ -80,33 +90,3 @@ export default function ProjectsPage() {
   );
 }
 
-function ProjectCard({ project }: { project: Project }) {
-  return (
-    <Card className="group overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
-      <div className="aspect-video overflow-hidden bg-muted">
-        {project.main_image_url ? (
-          <img src={project.main_image_url} alt={project.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
-        ) : (
-          <div className="h-full w-full flex items-center justify-center text-3xl font-bold text-muted-foreground">{project.title.charAt(0)}</div>
-        )}
-      </div>
-      <CardHeader>
-        <div className="flex items-start justify-between gap-2">
-          <CardTitle className="text-xl">{project.title}</CardTitle>
-          {project.category && <Badge variant="outline">{project.category.name}</Badge>}
-        </div>
-        <CardDescription className="line-clamp-2">{project.short_description}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="flex flex-wrap gap-1.5 mb-4">
-          {project.skills?.slice(0, 4).map((skill) => <Badge key={skill.id} variant="secondary" className="text-xs">{skill.name}</Badge>)}
-        </div>
-        <div className="flex items-center gap-2">
-          {project.github_url && <a href={project.github_url} target="_blank" rel="noopener noreferrer" className="p-1 text-muted-foreground hover:text-foreground" aria-label="GitHub"><GithubIcon className="h-4 w-4" /></a>}
-          {project.demo_url && <a href={project.demo_url} target="_blank" rel="noopener noreferrer" className="p-1 text-muted-foreground hover:text-foreground" aria-label="Demo"><ExternalLink className="h-4 w-4" /></a>}
-          <Button asChild variant="link" className="ml-auto p-0"><Link to={`/projects/${project.slug}`}>Voir le projet</Link></Button>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
