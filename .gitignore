@@ -4,6 +4,11 @@
 .DS_Store
 Thumbs.db
 
+ #  environnement
+.env
+.env.*
+!.env.example
+
 # IDEs
 .idea/
 .vscode/
@@ -27,7 +32,7 @@ Thumbs.db
 /frontend/node_modules/
 /frontend/dist/
 /frontend/.env
-/frontend/.env.local
+/frontend/.env.example
 
 # Docker logs
 *.log
