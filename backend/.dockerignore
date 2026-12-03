@@ -1,0 +1,54 @@
+# ---------------------------------------------------------------------------
+# Contexte de build du backend (Coolify : Base Directory = /backend)
+# ---------------------------------------------------------------------------
+
+# Git
+.git
+.gitattributes
+.gitignore
+
+# Environnement et secrets (les variables sont injectées par Coolify)
+.env
+.env.*
+!.env.example
+
+# Dépendances installées localement (réinstallées dans l'image)
+vendor/
+node_modules/
+auth.json
+
+# Assets et liens générés localement
+public/build/
+public/hot
+public/storage
+
+# Caches et logs d'exécution
+bootstrap/cache/*.php
+storage/logs/*
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/framework/testing/*
+storage/app/public/*
+storage/app/private/*
+.phpunit.result.cache
+
+# Base SQLite locale
+database/database.sqlite
+
+# Tests et outillage de développement
+tests/
+phpunit.xml
+test_db.php
+.editorconfig
+package.json
+vite.config.js
+README.md
+
+# IDE / OS
+.idea/
+.vscode/
+.nova/
+.zed/
+.DS_Store
+Thumbs.db
