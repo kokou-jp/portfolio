@@ -1,7 +1,7 @@
-# Déploiement — Cloudflare Pages + Render + Supabase
+# Déploiement — Cloudflare Workers + Render + Supabase
 
 Ce guide déploie le portfolio avec :
-- **Frontend** : Cloudflare Pages (React/Vite, `frontend/`)
+- **Frontend** : Cloudflare Workers (React/Vite, `frontend/`) — Pages possible en alternative
 - **Backend** : Render Web Service Docker (Laravel 13, `backend/`)
 - **Base de données** : Supabase PostgreSQL
 - **Fichiers (CV, médias)** : Supabase Storage (S3-compatible)
@@ -21,8 +21,9 @@ Valeurs à choisir avant de commencer :
 
 | Variable | Exemple |
 |---|---|
-| Domaine frontend | `https://portfolio.ton-domaine.com` |
-| URL API Render | `https://portfolio-api.onrender.com` (ou domaine custom) |
+| Frontend actuel (Workers) | `https://portfolio.kokoujeanpaulklouvi3.workers.dev` |
+| Domaine frontend custom (recommandé) | `https://portfolio.ton-domaine.com` |
+| URL API Render | `https://portfolio-pjhw.onrender.com` (ou domaine custom) |
 | Bucket Supabase Storage | `portfolio` |
 
 ---
@@ -122,7 +123,7 @@ APP_NAME="Portfolio API"
 APP_ENV=production
 APP_DEBUG=false
 APP_KEY=base64:...                # voir §3.3
-APP_URL=https://portfolio-api.onrender.com
+APP_URL=https://portfolio-pjhw.onrender.com
 APP_LOCALE=fr
 LOG_CHANNEL=stderr
 LOG_LEVEL=warning
@@ -167,7 +168,7 @@ ADMIN_PASSWORD=<mot-de-passe-fort>
 # Gmail (optionnel)
 GMAIL_ENABLED=false
 GMAIL_FALLBACK_TO_MAIL=true
-GMAIL_REDIRECT_URL=https://portfolio-api.onrender.com/api/gmail/callback
+GMAIL_REDIRECT_URL=https://portfolio-pjhw.onrender.com/api/gmail/callback
 
 # Premier déploiement uniquement
 RUN_MIGRATIONS=true
@@ -216,48 +217,65 @@ Si tu veux `api.ton-domaine.com` au lieu de `*.onrender.com` :
 
 ---
 
-## 4. Frontend — Cloudflare Pages
+## 4. Frontend — Cloudflare Workers (déploiement actuel)
 
-### 4.1 Créer le projet Pages
+Le projet contient `frontend/wrangler.jsonc`, qui déclare les assets statiques dans `frontend/dist` avec fallback SPA. **Sans ce fichier, Cloudflare sert le `index.html` source (`/src/main.tsx`) et le navigateur bloque le module avec une erreur de MIME type vide.**
 
-1. Cloudflare Dashboard > **Workers & Pages > Create > Pages > Connect to Git**.
+### 4.1 Via le dashboard (Git)
+
+1. Cloudflare Dashboard > **Workers & Pages > Create > Workers > Connect to Git**.
 2. Sélectionner le repo GitHub.
 3. Configurer le build :
 
 | Paramètre | Valeur |
 |---|---|
-| Project name | `portfolio` (ou au choix) |
+| Worker name | `portfolio` |
 | Production branch | `main` (ou ta branche) |
 | Root directory | `frontend` |
-| Framework preset | `Vite` |
 | Build command | `npm run build` |
-| Build output directory | `dist` |
+| Deploy command | `npx wrangler deploy` |
 
-4. Variables d'environnement (Build & Runtime non nécessaire, ce sont des variables Vite de build) :
+4. Variables d'environnement (Build) :
 
 ```env
-VITE_API_URL=https://portfolio-api.onrender.com/api
-VITE_SITE_URL=https://portfolio.ton-domaine.com
+VITE_API_URL=https://portfolio-pjhw.onrender.com/api
+VITE_SITE_URL=https://portfolio.kokoujeanpaulklouvi3.workers.dev
 NODE_VERSION=22
 ```
 
-> `VITE_*` est injecté au **build**. Si tu changes l'URL API, il faut relancer un déploiement Pages.
+> `VITE_*` est injecté au **build**. Si tu changes l'URL API ou le domaine, relance un déploiement.
 
-### 4.2 SPA routing
+### 4.2 Via la CLI
 
-Le fichier `frontend/public/_redirects` est inclus :
-
-```text
-/*    /index.html    200
+```bash
+cd frontend
+npx wrangler login   # une seule fois
+npm ci
+npm run deploy       # build + wrangler deploy
 ```
 
-Il permet à React Router de gérer les routes comme `/projects/mon-slug` lors d'un refresh direct.
+### 4.3 SPA routing
 
-### 4.3 Domaine custom
+`wrangler.jsonc` active le fallback :
 
-1. Pages > projet > **Custom domains** > ajouter `portfolio.ton-domaine.com`.
+```jsonc
+"assets": {
+  "directory": "./dist",
+  "not_found_handling": "single-page-application"
+}
+```
+
+Les routes React (`/projects/mon-slug`, etc.) fonctionnent donc au refresh direct.
+
+### 4.4 Domaine custom
+
+1. Workers > projet > **Settings > Domains & Routes > Add custom domain**.
 2. Cloudflare configure le DNS automatiquement si le domaine est dans le même compte.
 3. Activer HTTPS (automatique).
+
+### 4.5 Alternative — Cloudflare Pages
+
+Si tu préfères Pages : **Workers & Pages > Create > Pages > Connect to Git**, root directory `frontend`, build `npm run build`, output `dist`. Le fichier `frontend/public/_redirects` gère alors le fallback SPA.
 
 ---
 
@@ -265,9 +283,9 @@ Il permet à React Router de gérer les routes comme `/projects/mon-slug` lors d
 
 1. **SSL/TLS** : mode `Full (strict)` si possible (Render fournit un certificat valide).
 2. **Proxy** : 
-   - Domaine Pages : géré par Cloudflare.
+   - Domaine frontend (Workers/Pages) : géré par Cloudflare.
    - `api` sur Render : laisser **DNS only** sauf besoin spécifique.
-3. **Cache Rule** : bypass cache pour `*portfolio-api.onrender.com/api/*` (ou ton domaine API). L'API ne doit pas être cachée par le CDN.
+3. **Cache Rule** : bypass cache pour `*portfolio-pjhw.onrender.com/api/*` (ou ton domaine API). L'API ne doit pas être cachée par le CDN.
 4. **WAF / Rate limiting** (recommandé) : limiter `/api/login`, `/api/contact`, `/api/forgot-password`.
 5. **Bot Fight / Security** : ne pas bloquer les requêtes `OPTIONS` (preflight CORS).
 
@@ -283,14 +301,14 @@ Le backend utilise déjà :
 Vérifications :
 - `FRONTEND_URL` Render = origine exacte du frontend (`https://portfolio.ton-domaine.com`, sans slash final).
 - `SANCTUM_STATEFUL_DOMAINS` = domaine frontend sans schéma.
-- `VITE_API_URL` Pages = `https://<api>/api`.
+- `VITE_API_URL` Workers/Pages = `https://<api>/api`.
 
 ---
 
 ## 7. Vérifications post-déploiement
 
-- [ ] `https://portfolio-api.onrender.com/up` renvoie 200.
-- [ ] `https://portfolio-api.onrender.com/api/profile` renvoie le JSON attendu.
+- [ ] `https://portfolio-pjhw.onrender.com/up` renvoie 200.
+- [ ] `https://portfolio-pjhw.onrender.com/api/profile` renvoie le JSON attendu.
 - [ ] Frontend charge et appelle l'API (onglet Network, pas d'erreur CORS).
 - [ ] Login admin fonctionne.
 - [ ] Upload média/CV fonctionne ; le fichier apparaît dans Supabase Storage.
@@ -314,7 +332,8 @@ Vérifications :
 | DOCX preview en erreur | CORS bucket Supabase | Ajouter origine frontend dans CORS Storage. |
 | Mixed content / URL http | Proxy non trusted | `trustProxies` déjà ajouté ; vérifier `APP_URL` en https. |
 | Sitemap pointe vers l'API | Ancienne version | Déployer la version avec `SitemapController` basé sur `FRONTEND_URL`. |
-| 404 au refresh sur route frontend | `_redirects` manquant | Vérifier `frontend/public/_redirects` dans `dist/`. |
+| 404 au refresh sur route frontend | Fallback SPA absent | Workers : `wrangler.jsonc` (`not_found_handling`). Pages : `frontend/public/_redirects`. |
+| `Failed to load module script ... MIME type of ""` | Le Worker sert les sources, pas `dist/` | Vérifier `wrangler.jsonc` (`assets.directory: ./dist`) et le build `npm run build`. |
 | Migrations ne passent pas en pooler 6543 | Transaction pooler | Mettre `DB_POOLED=true` + `DB_DIRECT_*` (port 5432). |
 
 ---
@@ -327,7 +346,10 @@ Vérifications :
 - `backend/app/Http/Controllers/SitemapController.php` — URLs basées sur `FRONTEND_URL`.
 - `backend/.env.example` — variables Render/Supabase.
 - `backend/composer.json` / `composer.lock` — `league/flysystem-aws-s3-v3`.
-- `frontend/public/_redirects` — fallback SPA Cloudflare Pages.
-- `frontend/.env.example` — variables Vite prod.
+- `frontend/wrangler.jsonc` — assets statiques `dist` + fallback SPA Workers.
+- `frontend/public/_redirects` — fallback SPA pour l'alternative Pages.
+- `frontend/.env.production` — `VITE_API_URL` / `VITE_SITE_URL` injectés au build.
+- `frontend/.env.example` — variables Vite prod documentées.
+- `frontend/package.json` — scripts `deploy` / `cf:preview` (Wrangler).
 - `render.yaml` — blueprint Render.
 - `DEPLOY.md` — ce guide.
