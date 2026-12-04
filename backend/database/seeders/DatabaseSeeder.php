@@ -89,14 +89,14 @@ class DatabaseSeeder extends Seeder
         $reactSkill = Skill::create(['name' => 'React', 'category' => 'Frontend', 'level' => 90, 'years_of_experience' => 4, 'sort_order' => 1, 'icon_name' => 'react']);
         $tsSkill = Skill::create(['name' => 'TypeScript', 'category' => 'Frontend', 'level' => 85, 'years_of_experience' => 3, 'sort_order' => 2, 'icon_name' => 'typescript']);
         $tailwindSkill = Skill::create(['name' => 'Tailwind CSS', 'category' => 'Frontend', 'level' => 95, 'years_of_experience' => 4, 'sort_order' => 3, 'icon_name' => 'wind']);
-        
+
         $laravelSkill = Skill::create(['name' => 'Laravel', 'category' => 'Backend', 'level' => 90, 'years_of_experience' => 5, 'sort_order' => 1, 'icon_name' => 'laravel']);
         $phpSkill = Skill::create(['name' => 'PHP', 'category' => 'Backend', 'level' => 92, 'years_of_experience' => 5, 'sort_order' => 2, 'icon_name' => 'php']);
         $nodeSkill = Skill::create(['name' => 'Node.js', 'category' => 'Backend', 'level' => 80, 'years_of_experience' => 3, 'sort_order' => 3, 'icon_name' => 'node']);
-        
+
         $postgresSkill = Skill::create(['name' => 'PostgreSQL', 'category' => 'Database', 'level' => 85, 'years_of_experience' => 4, 'sort_order' => 1, 'icon_name' => 'database']);
         $supabaseSkill = Skill::create(['name' => 'Supabase', 'category' => 'Database', 'level' => 80, 'years_of_experience' => 2, 'sort_order' => 2, 'icon_name' => 'supabase']);
-        
+
         $dockerSkill = Skill::create(['name' => 'Docker', 'category' => 'DevOps', 'level' => 80, 'years_of_experience' => 3, 'sort_order' => 1, 'icon_name' => 'docker']);
         $gitSkill = Skill::create(['name' => 'Git & GitHub', 'category' => 'DevOps', 'level' => 90, 'years_of_experience' => 5, 'sort_order' => 2, 'icon_name' => 'git-branch']);
 
