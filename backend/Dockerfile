@@ -124,6 +124,22 @@ server {
     charset utf-8;
     client_max_body_size 25m;
 
+    # Compression des réponses JSON (et éventuels assets PHP) : réduit
+    # fortement le poids des payloads API sur les connexions mobiles.
+    gzip on;
+    gzip_comp_level 5;
+    gzip_min_length 512;
+    gzip_proxied any;
+    gzip_vary on;
+    gzip_types
+        application/json
+        application/javascript
+        application/xml
+        text/css
+        text/javascript
+        text/plain
+        text/xml;
+
     access_log /dev/stdout;
     error_log  /dev/stderr warn;
 

@@ -38,6 +38,7 @@ export interface Profile {
   availability_status: string;
   phone: string;
   avatar_url: string;
+  about_avatar_url: string;
   long_bio: string;
   social_links?: SocialLink[];
   user?: User;

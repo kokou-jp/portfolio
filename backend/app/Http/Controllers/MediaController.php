@@ -100,6 +100,13 @@ class MediaController extends Controller
 
         $path = $file->store('media', 'public');
 
+        if ($path === false) {
+            return response()->json([
+                'success' => false,
+                'message' => "L'enregistrement du fichier a échoué. Vérifiez la configuration du stockage (S3/Supabase).",
+            ], 500);
+        }
+
         $media = Media::create([
             'filename' => $file->getClientOriginalName(),
             'path' => $path,

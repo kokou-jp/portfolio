@@ -20,6 +20,7 @@ class Profile extends Model
         'availability_status',
         'phone',
         'avatar_url',
+        'about_avatar_url',
         'long_bio',
     ];
 

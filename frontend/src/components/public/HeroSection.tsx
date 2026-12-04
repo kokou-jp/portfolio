@@ -189,6 +189,8 @@ export default function HeroSection() {
                 <img
                   src={profile.avatar_url}
                   alt={profile.user?.name || 'Portrait'}
+                  fetchPriority="high"
+                  decoding="async"
                   className="animate-float relative h-72 w-72 rounded-full object-cover ring-1 ring-white/10 shadow-2xl shadow-primary/20 sm:h-80 sm:w-80 md:h-[26rem] md:w-[26rem] lg:h-[30rem] lg:w-[30rem]"
                 />
               ) : (

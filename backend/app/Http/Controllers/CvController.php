@@ -67,6 +67,11 @@ class CvController extends Controller
         try {
             $file = $request->file('file');
             $path = $file->store('cv', 'public');
+
+            if ($path === false) {
+                throw new \RuntimeException("L'enregistrement du fichier a échoué. Vérifiez la configuration du stockage (S3/Supabase).");
+            }
+
             $url = Storage::disk('public')->url($path);
 
             $isFirst = CvFile::count() === 0;

@@ -21,8 +21,10 @@ export default function ProfileAdminPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
+  const aboutFileRef = useRef<HTMLInputElement>(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
-  const [formData, setFormData] = useState({ title: '', bio: '', location: '', availability_status: '', phone: '', avatar_url: '', long_bio: '' });
+  const [isUploadingAboutAvatar, setIsUploadingAboutAvatar] = useState(false);
+  const [formData, setFormData] = useState({ title: '', bio: '', location: '', availability_status: '', phone: '', avatar_url: '', about_avatar_url: '', long_bio: '' });
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
   const [newLink, setNewLink] = useState(emptySocialLink);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -36,7 +38,7 @@ export default function ProfileAdminPage() {
       setFormData({
         title: profile.title || '', bio: profile.bio || '', location: profile.location || '',
         availability_status: profile.availability_status || '', phone: profile.phone || '',
-        avatar_url: profile.avatar_url || '', long_bio: profile.long_bio || '',
+        avatar_url: profile.avatar_url || '', about_avatar_url: profile.about_avatar_url || '', long_bio: profile.long_bio || '',
       });
       setSocialLinks(profile.social_links || []);
     }
@@ -71,6 +73,24 @@ export default function ProfileAdminPage() {
     }
   };
 
+  const handleAboutAvatarUpload = async (file: File) => {
+    setIsUploadingAboutAvatar(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('type', 'image');
+      const response = await mediaService.upload(fd);
+      if (!response?.data?.url) throw new Error('Upload échoué');
+      setFormData((p) => ({ ...p, about_avatar_url: response.data.url }));
+      toast({ title: 'Photo À propos importée' });
+    } catch (e) {
+      toast({ title: "Impossible d'importer l'image", description: e instanceof Error ? e.message : undefined, variant: 'destructive' });
+    } finally {
+      setIsUploadingAboutAvatar(false);
+      if (aboutFileRef.current) aboutFileRef.current.value = '';
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -95,20 +115,43 @@ export default function ProfileAdminPage() {
       <div><h1 className="text-3xl font-bold tracking-tight">Profil</h1><p className="text-muted-foreground">Modifiez les informations de votre profil</p></div>
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="grid gap-6 lg:grid-cols-3">
-          <Card className="lg:col-span-1">
-            <CardHeader><CardTitle>Photo de profil</CardTitle></CardHeader>
-            <CardContent className="flex flex-col items-center space-y-4">
-              <Avatar className="h-32 w-32 ring-4 ring-muted"><AvatarImage src={formData.avatar_url || undefined} alt={formData.title} /><AvatarFallback className="text-2xl">{initials}</AvatarFallback></Avatar>
-              <div className="w-full space-y-3">
-                <div className="space-y-2"><Label htmlFor="avatar_url">URL de l'image</Label><Input id="avatar_url" value={formData.avatar_url} onChange={(e) => setFormData({ ...formData, avatar_url: e.target.value })} placeholder="https://..." /></div>
-                <div className="space-y-2">
-                  <Label>Importer depuis l'appareil</Label>
-                  <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && handleAvatarUpload(e.target.files[0])} />
-                  <Button type="button" variant="outline" className="w-full" onClick={() => fileRef.current?.click()} disabled={isUploadingAvatar}><Upload className="mr-2 h-4 w-4" />{isUploadingAvatar ? 'Import...' : 'Choisir une image'}</Button>
+          <div className="space-y-6 lg:col-span-1">
+            <Card>
+              <CardHeader><CardTitle>Photo du hero</CardTitle></CardHeader>
+              <CardContent className="flex flex-col items-center space-y-4">
+                <Avatar className="h-32 w-32 ring-4 ring-muted"><AvatarImage src={formData.avatar_url || undefined} alt={formData.title} /><AvatarFallback className="text-2xl">{initials}</AvatarFallback></Avatar>
+                <div className="w-full space-y-3">
+                  <div className="space-y-2"><Label htmlFor="avatar_url">URL de l'image</Label><Input id="avatar_url" value={formData.avatar_url} onChange={(e) => setFormData({ ...formData, avatar_url: e.target.value })} placeholder="https://..." /></div>
+                  <div className="space-y-2">
+                    <Label>Importer depuis l'appareil</Label>
+                    <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && handleAvatarUpload(e.target.files[0])} />
+                    <Button type="button" variant="outline" className="w-full" onClick={() => fileRef.current?.click()} disabled={isUploadingAvatar}><Upload className="mr-2 h-4 w-4" />{isUploadingAvatar ? 'Import...' : 'Choisir une image'}</Button>
+                  </div>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader><CardTitle>Photo À propos</CardTitle></CardHeader>
+              <CardContent className="flex flex-col items-center space-y-4">
+                <div className="aspect-[4/5] w-40 overflow-hidden rounded-2xl border bg-muted">
+                  {formData.about_avatar_url ? (
+                    <img src={formData.about_avatar_url} alt="Portrait À propos" className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-4xl font-semibold text-muted-foreground">{initials}</div>
+                  )}
+                </div>
+                <div className="w-full space-y-3">
+                  <div className="space-y-2"><Label htmlFor="about_avatar_url">URL de l'image</Label><Input id="about_avatar_url" value={formData.about_avatar_url} onChange={(e) => setFormData({ ...formData, about_avatar_url: e.target.value })} placeholder="https://..." /></div>
+                  <div className="space-y-2">
+                    <Label>Importer depuis l'appareil</Label>
+                    <input ref={aboutFileRef} type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && handleAboutAvatarUpload(e.target.files[0])} />
+                    <Button type="button" variant="outline" className="w-full" onClick={() => aboutFileRef.current?.click()} disabled={isUploadingAboutAvatar}><Upload className="mr-2 h-4 w-4" />{isUploadingAboutAvatar ? 'Import...' : 'Choisir une image'}</Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
 
           <Card className="lg:col-span-2">
             <CardHeader><CardTitle>Informations générales</CardTitle></CardHeader>

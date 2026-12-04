@@ -47,12 +47,13 @@ export default function AboutSection() {
           <div className="relative lg:col-span-5">
             <div className="absolute -inset-3 -z-10 rounded-3xl bg-gradient-to-br from-primary/15 via-transparent to-cyan-500/15 blur-xl" />
             <div className="overflow-hidden rounded-3xl border bg-card/50 p-2 shadow-xl backdrop-blur">
-              {profile.avatar_url ? (
+              {profile.about_avatar_url || profile.avatar_url ? (
                 <img
-                  src={profile.avatar_url}
+                  src={profile.about_avatar_url || profile.avatar_url}
                   alt="Portrait professionnel"
                   className="aspect-[4/5] w-full rounded-2xl object-cover"
                   loading="lazy"
+                  decoding="async"
                 />
               ) : (
                 <div className="flex aspect-[4/5] w-full items-center justify-center rounded-2xl bg-muted">

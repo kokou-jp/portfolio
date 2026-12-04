@@ -66,6 +66,7 @@ class ProfileController extends Controller
             'availability_status' => 'nullable|string|max:255',
             'phone' => 'nullable|string|max:255',
             'avatar_url' => 'nullable|url',
+            'about_avatar_url' => 'nullable|url',
             'long_bio' => 'nullable|string',
         ]);
 

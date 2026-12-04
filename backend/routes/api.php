@@ -39,41 +39,48 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:60
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:3,1');
 Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');
 
-// Profile & Social Links
-Route::get('/profile', [ProfileController::class, 'show']);
-Route::get('/social-links', [ProfileController::class, 'socialLinks']);
+// Réponses publiques peu changeantes : cache navigateur court (2 min) avec
+// revalidation en arrière-plan. Les routes de détail qui incrémentent des
+// compteurs (vues, téléchargements) restent hors de ce groupe.
+Route::middleware('cache.public:120,600')->group(function () {
+    // Profile & Social Links
+    Route::get('/profile', [ProfileController::class, 'show']);
+    Route::get('/social-links', [ProfileController::class, 'socialLinks']);
 
-// Projects
-Route::get('/projects', [ProjectController::class, 'index']);
+    // Projects
+    Route::get('/projects', [ProjectController::class, 'index']);
+    Route::get('/categories', [ProjectController::class, 'categories']);
+
+    // Skills, Experiences, Educations, Certifications
+    Route::get('/skills', [TimelineController::class, 'skills']);
+    Route::get('/experiences', [TimelineController::class, 'experiences']);
+    Route::get('/educations', [TimelineController::class, 'educations']);
+    Route::get('/certifications', [TimelineController::class, 'certifications']);
+
+    // Media (liste)
+    Route::get('/media', [MediaController::class, 'publicIndex']);
+
+    // CV actif
+    Route::get('/cv', [CvController::class, 'show']);
+
+    // Public Stats
+    Route::get('/settings/stats', [SettingController::class, 'publicStats']);
+});
+
+// Détails : pas de cache (compteurs de vues / téléchargements).
 Route::get('/projects/{slug}', [ProjectController::class, 'show']);
-Route::get('/categories', [ProjectController::class, 'categories']);
-
-// Skills, Experiences, Educations, Certifications
-Route::get('/skills', [TimelineController::class, 'skills']);
-Route::get('/experiences', [TimelineController::class, 'experiences']);
-Route::get('/educations', [TimelineController::class, 'educations']);
 Route::get('/educations/{id}', [TimelineController::class, 'showEducation']);
-Route::get('/certifications', [TimelineController::class, 'certifications']);
 Route::get('/certifications/{id}', [TimelineController::class, 'showCertification']);
+Route::get('/media/{id}', [MediaController::class, 'publicShow']);
+Route::get('/cv/download', [CvController::class, 'download']);
 
 // Blog
 Route::get('/posts', [PostController::class, 'index']);
 Route::get('/posts/{slug}', [PostController::class, 'show']);
 Route::get('/post-categories', [PostController::class, 'categories']);
 
-// Media
-Route::get('/media', [MediaController::class, 'publicIndex']);
-Route::get('/media/{id}', [MediaController::class, 'publicShow']);
-
 // Contact
 Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,1');
-
-// CV
-Route::get('/cv', [CvController::class, 'show']);
-Route::get('/cv/download', [CvController::class, 'download']);
-
-// Public Stats
-Route::get('/settings/stats', [SettingController::class, 'publicStats']);
 
 // ============================================
 // PROTECTED AUTH ROUTES
