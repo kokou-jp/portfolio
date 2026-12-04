@@ -21,9 +21,11 @@ class CachePublicGet
             return $response;
         }
 
-        // Ne jamais écraser un cache explicitement privé (auth, etc.).
+        // Symfony renseigne par défaut « no-cache, private » sur toute réponse.
+        // Ce middleware n'est monté que sur des routes publiques explicites :
+        // on ne respecte donc que l'interdiction absolue de stockage.
         $existing = (string) $response->headers->get('Cache-Control', '');
-        if (str_contains($existing, 'no-store') || str_contains($existing, 'private')) {
+        if (str_contains($existing, 'no-store')) {
             return $response;
         }
 

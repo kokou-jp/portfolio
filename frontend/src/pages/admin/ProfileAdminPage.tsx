@@ -4,7 +4,8 @@ import { Plus, Trash2, Save, Link as LinkIcon, Upload } from 'lucide-react';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { useToast } from '@/hooks/use-toast';
 import { mediaService, profileService } from '@/services/api';
-import type { SocialLink } from '@/types';
+import { ApiError } from '@/lib/api';
+import type { Profile, SocialLink } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,6 +17,37 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 
 const emptySocialLink: Omit<SocialLink, 'id' | 'profile_id' | 'sort_order' | 'is_active'> = { platform: '', url: '', icon: null };
 
+/** Message d'erreur lisible (validation Laravel incluse). */
+function describeError(error: unknown, fallback: string) {
+  if (error instanceof ApiError) {
+    const details = error.errors ? Object.values(error.errors).flat().join(' ') : '';
+    return details || error.message || fallback;
+  }
+  return error instanceof Error ? error.message : fallback;
+}
+
+type ProfileForm = {
+  title: string;
+  bio: string;
+  location: string;
+  availability_status: string;
+  phone: string;
+  avatar_url: string;
+  about_avatar_url: string;
+  long_bio: string;
+};
+
+const toForm = (profile: Profile): ProfileForm => ({
+  title: profile.title || '',
+  bio: profile.bio || '',
+  location: profile.location || '',
+  availability_status: profile.availability_status || '',
+  phone: profile.phone || '',
+  avatar_url: profile.avatar_url || '',
+  about_avatar_url: profile.about_avatar_url || '',
+  long_bio: profile.long_bio || '',
+});
+
 export default function ProfileAdminPage() {
   usePageMeta({ title: 'Profil', description: 'Modifiez les informations de votre profil.' });
   const { toast } = useToast();
@@ -24,7 +56,7 @@ export default function ProfileAdminPage() {
   const aboutFileRef = useRef<HTMLInputElement>(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isUploadingAboutAvatar, setIsUploadingAboutAvatar] = useState(false);
-  const [formData, setFormData] = useState({ title: '', bio: '', location: '', availability_status: '', phone: '', avatar_url: '', about_avatar_url: '', long_bio: '' });
+  const [formData, setFormData] = useState<ProfileForm>({ title: '', bio: '', location: '', availability_status: '', phone: '', avatar_url: '', about_avatar_url: '', long_bio: '' });
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
   const [newLink, setNewLink] = useState(emptySocialLink);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -35,25 +67,56 @@ export default function ProfileAdminPage() {
 
   useEffect(() => {
     if (profile) {
-      setFormData({
-        title: profile.title || '', bio: profile.bio || '', location: profile.location || '',
-        availability_status: profile.availability_status || '', phone: profile.phone || '',
-        avatar_url: profile.avatar_url || '', about_avatar_url: profile.about_avatar_url || '', long_bio: profile.long_bio || '',
-      });
+      setFormData(toForm(profile));
       setSocialLinks(profile.social_links || []);
     }
   }, [profile]);
 
   const updateProfileMutation = useMutation({
     mutationFn: profileService.updateProfile,
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['profile'] }); toast({ title: 'Profil mis à jour avec succès' }); },
-    onError: () => toast({ title: 'Erreur lors de la mise à jour du profil', variant: 'destructive' }),
+    // Le profil public est affiché sur l'accueil : on rafraîchit les deux caches.
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['profile'] }); },
   });
   const updateSocialLinksMutation = useMutation({
     mutationFn: profileService.updateSocialLinks,
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['profile'] }); toast({ title: 'Liens sociaux mis à jour avec succès' }); },
-    onError: () => toast({ title: 'Erreur lors de la mise à jour des liens', variant: 'destructive' }),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['profile'] }); },
   });
+
+  /**
+   * Enregistre immédiatement le profil (utilisé par le bouton Enregistrer et
+   * après chaque upload de photo, pour éviter d'oublier de valider).
+   */
+  const saveProfile = async (next: ProfileForm, successTitle: string): Promise<boolean> => {
+    if (!next.title.trim() || !next.bio.trim()) {
+      toast({
+        title: 'Titre et bio obligatoires',
+        description: "Renseignez le titre et la bio courte avant d'enregistrer une photo.",
+        variant: 'destructive',
+      });
+      return false;
+    }
+
+    try {
+      const response = await updateProfileMutation.mutateAsync(next);
+      const saved = response?.data;
+      if (saved) {
+        setFormData(toForm(saved));
+        queryClient.setQueryData(['profile', 'admin'], response);
+        // Met à jour immédiatement l'accueil (hero + À propos) sans attendre un refetch.
+        queryClient.setQueryData(['profile'], response);
+      }
+      queryClient.invalidateQueries({ queryKey: ['profile'] });
+      toast({ title: successTitle });
+      return true;
+    } catch (error) {
+      toast({
+        title: 'Enregistrement impossible',
+        description: describeError(error, 'Réessayez dans un instant.'),
+        variant: 'destructive',
+      });
+      return false;
+    }
+  };
 
   const handleAvatarUpload = async (file: File) => {
     setIsUploadingAvatar(true);
@@ -62,11 +125,14 @@ export default function ProfileAdminPage() {
       fd.append('file', file);
       fd.append('type', 'image');
       const response = await mediaService.upload(fd);
-      if (!response?.data?.url) throw new Error('Upload échoué');
-      setFormData((p) => ({ ...p, avatar_url: response.data.url }));
-      toast({ title: 'Photo de profil importée' });
+      const url = response?.data?.url;
+      if (!url) throw new Error("L'upload n'a renvoyé aucune URL. Vérifiez le stockage Supabase.");
+      const next = { ...formData, avatar_url: url };
+      setFormData(next);
+      // Persistance immédiate : sinon l'URL reste uniquement dans le navigateur.
+      await saveProfile(next, 'Photo du hero enregistrée');
     } catch (e) {
-      toast({ title: "Impossible d'importer l'image", description: e instanceof Error ? e.message : undefined, variant: 'destructive' });
+      toast({ title: "Impossible d'importer l'image", description: describeError(e, 'Réessayez.'), variant: 'destructive' });
     } finally {
       setIsUploadingAvatar(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -80,11 +146,13 @@ export default function ProfileAdminPage() {
       fd.append('file', file);
       fd.append('type', 'image');
       const response = await mediaService.upload(fd);
-      if (!response?.data?.url) throw new Error('Upload échoué');
-      setFormData((p) => ({ ...p, about_avatar_url: response.data.url }));
-      toast({ title: 'Photo À propos importée' });
+      const url = response?.data?.url;
+      if (!url) throw new Error("L'upload n'a renvoyé aucune URL. Vérifiez le stockage Supabase.");
+      const next = { ...formData, about_avatar_url: url };
+      setFormData(next);
+      await saveProfile(next, 'Photo À propos enregistrée');
     } catch (e) {
-      toast({ title: "Impossible d'importer l'image", description: e instanceof Error ? e.message : undefined, variant: 'destructive' });
+      toast({ title: "Impossible d'importer l'image", description: describeError(e, 'Réessayez.'), variant: 'destructive' });
     } finally {
       setIsUploadingAboutAvatar(false);
       if (aboutFileRef.current) aboutFileRef.current.value = '';
@@ -95,8 +163,15 @@ export default function ProfileAdminPage() {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      await updateProfileMutation.mutateAsync(formData);
-      await updateSocialLinksMutation.mutateAsync(socialLinks.map((link) => ({ id: link.id?.startsWith('temp-') ? undefined : link.id, platform: link.platform, url: link.url, icon: link.icon, is_active: link.is_active, sort_order: link.sort_order } as any)));
+      const ok = await saveProfile(formData, 'Profil mis à jour avec succès');
+      if (!ok) return;
+
+      try {
+        await updateSocialLinksMutation.mutateAsync(socialLinks.map((link) => ({ id: link.id?.startsWith('temp-') ? undefined : link.id, platform: link.platform, url: link.url, icon: link.icon, is_active: link.is_active, sort_order: link.sort_order } as any)));
+        toast({ title: 'Liens sociaux mis à jour avec succès' });
+      } catch (error) {
+        toast({ title: 'Erreur lors de la mise à jour des liens', description: describeError(error, 'Réessayez.'), variant: 'destructive' });
+      }
     } finally {
       setIsSubmitting(false);
     }

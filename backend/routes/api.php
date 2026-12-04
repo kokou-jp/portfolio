@@ -39,14 +39,18 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:60
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:3,1');
 Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');
 
-// Réponses publiques peu changeantes : cache navigateur court (2 min) avec
-// revalidation en arrière-plan. Les routes de détail qui incrémentent des
-// compteurs (vues, téléchargements) restent hors de ce groupe.
-Route::middleware('cache.public:120,600')->group(function () {
-    // Profile & Social Links
-    Route::get('/profile', [ProfileController::class, 'show']);
-    Route::get('/social-links', [ProfileController::class, 'socialLinks']);
+// Le profil, le CV et les stats sont modifiés depuis l'admin : on les laisse
+// hors du cache HTTP pour que les changements (photos, CV) soient visibles
+// immédiatement. React Query garde déjà ces réponses 5 min en mémoire.
+Route::get('/profile', [ProfileController::class, 'show']);
+Route::get('/social-links', [ProfileController::class, 'socialLinks']);
+Route::get('/cv', [CvController::class, 'show']);
+Route::get('/settings/stats', [SettingController::class, 'publicStats']);
+Route::get('/media', [MediaController::class, 'publicIndex']);
 
+// Collections peu changeantes : cache navigateur court (1 min) partagé entre
+// les visites, avec revalidation en arrière-plan.
+Route::middleware('cache.public:60,300')->group(function () {
     // Projects
     Route::get('/projects', [ProjectController::class, 'index']);
     Route::get('/categories', [ProjectController::class, 'categories']);
@@ -57,14 +61,9 @@ Route::middleware('cache.public:120,600')->group(function () {
     Route::get('/educations', [TimelineController::class, 'educations']);
     Route::get('/certifications', [TimelineController::class, 'certifications']);
 
-    // Media (liste)
-    Route::get('/media', [MediaController::class, 'publicIndex']);
-
-    // CV actif
-    Route::get('/cv', [CvController::class, 'show']);
-
-    // Public Stats
-    Route::get('/settings/stats', [SettingController::class, 'publicStats']);
+    // Blog (listes uniquement : le détail par slug reste hors cache)
+    Route::get('/posts', [PostController::class, 'index']);
+    Route::get('/post-categories', [PostController::class, 'categories']);
 });
 
 // Détails : pas de cache (compteurs de vues / téléchargements).
@@ -73,11 +72,7 @@ Route::get('/educations/{id}', [TimelineController::class, 'showEducation']);
 Route::get('/certifications/{id}', [TimelineController::class, 'showCertification']);
 Route::get('/media/{id}', [MediaController::class, 'publicShow']);
 Route::get('/cv/download', [CvController::class, 'download']);
-
-// Blog
-Route::get('/posts', [PostController::class, 'index']);
 Route::get('/posts/{slug}', [PostController::class, 'show']);
-Route::get('/post-categories', [PostController::class, 'categories']);
 
 // Contact
 Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,1');
