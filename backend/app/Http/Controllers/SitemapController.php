@@ -16,7 +16,8 @@ class SitemapController extends Controller
     {
         $urls = [];
 
-        $homeUrl = config('app.url', 'http://localhost:8000');
+        // Le sitemap référence le site public, pas l'API (APP_URL pointe vers Render).
+        $homeUrl = config('portfolio.frontend_url', config('app.url', 'http://localhost:5173'));
         $urls[] = [
             'loc' => rtrim($homeUrl, '/') . '/',
             'lastmod' => now()->toAtomString(),
@@ -46,7 +47,6 @@ class SitemapController extends Controller
         ];
 
         $projects = Project::where('status', 'published')
-            ->where('status', 'published')
             ->orderBy('updated_at', 'desc')
             ->limit(50)
             ->get(['slug', 'updated_at']);
@@ -101,7 +101,7 @@ class SitemapController extends Controller
         $content .= "Disallow: /admin\n";
         $content .= "Disallow: /login\n";
         $content .= "\n";
-        $content .= "Sitemap: " . config('app.url', 'http://localhost:8000') . "/sitemap.xml\n";
+        $content .= "Sitemap: " . config('portfolio.frontend_url', config('app.url', 'http://localhost:5173')) . "/sitemap.xml\n";
 
         return response($content, 200, ['Content-Type' => 'text/plain']);
     }

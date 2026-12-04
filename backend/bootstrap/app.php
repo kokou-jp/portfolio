@@ -13,6 +13,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Render/Cloudflare terminent TLS en amont : faire confiance aux proxies
+        // pour que Laravel génère des URLs https et détecte correctement l'IP client.
+        $middleware->trustProxies(at: '*');
+
         $middleware->append([
             \Illuminate\Http\Middleware\HandleCors::class,
         ]);

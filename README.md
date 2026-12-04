@@ -10,6 +10,10 @@ docker compose up --build
 
 Le frontend est sur `http://localhost:5173`, l'API sur `http://localhost:8000/api`.
 
+## Déploiement (production)
+
+Voir [DEPLOY.md](DEPLOY.md) : Cloudflare Pages (frontend), Render (API Docker), Supabase (PostgreSQL + Storage).
+
 Initialisation de la base (une fois) :
 
 ```bash
