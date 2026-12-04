@@ -39,7 +39,7 @@ RUN composer dump-autoload \
 ###############################################################################
 # 2. Image d'exécution : PHP-FPM + Nginx + Supervisor
 ###############################################################################
-FROM php:8.3-fpm-alpine AS runtime
+FROM php:8.4-fpm-alpine AS runtime
 
 ENV APP_ENV=production \
     APP_DEBUG=false \
