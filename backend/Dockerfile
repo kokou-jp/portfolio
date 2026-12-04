@@ -229,8 +229,12 @@ su-exec www-data php artisan view:cache
 # Migrations optionnelles (à activer au premier déploiement) :
 #   RUN_MIGRATIONS=true
 if [ "${RUN_MIGRATIONS:-false}" = "true" ]; then
-    echo "[entrypoint] Exécution des migrations..."
-    su-exec www-data php artisan migrate --force --no-interaction
+    if [ -z "${DB_HOST:-}" ] && [ -z "${DB_URL:-}" ]; then
+        echo "[entrypoint] RUN_MIGRATIONS=true mais aucune base n'est configurée (DB_HOST/DB_URL). Migrations ignorées." >&2
+    else
+        echo "[entrypoint] Exécution des migrations..."
+        su-exec www-data php artisan migrate --force --no-interaction
+    fi
 fi
 
 # Seeders optionnels (à activer une seule fois, jamais sur chaque redémarrage) :

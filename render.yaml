@@ -136,7 +136,8 @@ services:
       - key: MAIL_FROM_NAME
         value: Portfolio API
 
+      # true au premier déploiement (crée les tables sessions/cache/jobs/etc.), puis repasser à false.
       - key: RUN_MIGRATIONS
-        value: "false"
+        value: "true"
       - key: RUN_SEEDERS
         value: "false"
