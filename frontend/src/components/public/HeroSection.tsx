@@ -78,7 +78,7 @@ export default function HeroSection() {
       <div className="animate-glow pointer-events-none absolute -left-32 top-1/4 -z-10 h-96 w-96 rounded-full bg-primary/15 blur-[120px]" />
       <div className="pointer-events-none absolute -right-20 bottom-0 -z-10 h-80 w-80 rounded-full bg-cyan-500/10 blur-[100px]" />
 
-      <div className="container mx-auto px-4 pb-16 pt-8 sm:pb-14 sm:pt-14">
+      <div className="container mx-auto px-4 pb-16 pt-8 sm:pb-20 sm:pt-10">
         <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-2 lg:gap-16">
           <div className="space-y-7">
             <Badge
