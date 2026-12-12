@@ -68,7 +68,7 @@ export default function HeroSection() {
     );
   }
 
-  const name = profile.user?.name || 'Jean Paul';
+  const name = profile.user?.name || ' KLOUVI Kokou Jean-Paul';
   const [firstName, ...rest] = name.split(' ');
   const lastName = rest.join(' ');
 
