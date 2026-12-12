@@ -69,6 +69,12 @@ export const profileService = {
   getAdminProfile: () => api.get<ApiResponse<Profile>>('/admin/profile', true),
   updateProfile: (data: Partial<Profile>) =>
     api.put<ApiResponse<Profile>>('/admin/profile', data, true),
+  // Upload + sauvegarde atomiques de la photo (hero ou à propos).
+  uploadPhoto: (formData: FormData) =>
+    api.post<ApiResponse<Profile> & { url: string }>('/admin/profile/photo', formData, true),
+  // Rattache une image existante (médiathèque) au profil.
+  updatePhotoUrl: (payload: { url: string; target: 'hero' | 'about' }) =>
+    api.post<ApiResponse<Profile> & { url: string }>('/admin/profile/photo-url', payload, true),
   updateSocialLinks: (links: Partial<SocialLink>[]) =>
     api.put<ApiResponse<Profile>>('/admin/profile/social-links', { links }, true),
 };

@@ -103,6 +103,9 @@ Route::middleware('auth:sanctum')->group(function () {
         // Profile
         Route::get('/profile', [ProfileController::class, 'adminShow']);
         Route::put('/profile', [ProfileController::class, 'update']);
+        // Upload + sauvegarde atomiques des photos de profil.
+        Route::post('/profile/photo', [ProfileController::class, 'uploadPhoto']);
+        Route::post('/profile/photo-url', [ProfileController::class, 'updatePhotoUrl']);
         Route::get('/profile/social-links', [ProfileController::class, 'socialLinks']);
         Route::put('/profile/social-links', [ProfileController::class, 'updateSocialLinks']);
 

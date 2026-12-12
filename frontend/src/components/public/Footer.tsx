@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
-import { Code2, ExternalLink } from 'lucide-react';
-import { GithubIcon, LinkedinIcon, TwitterIcon } from '@/components/ui/social-icons';
+import { Code2 } from 'lucide-react';
+import { SocialIcon } from '@/components/ui/social-icons';
 import { useQuery } from '@tanstack/react-query';
 import { profileService } from '@/services/api';
 import type { SocialLink } from '@/types';
@@ -14,14 +14,6 @@ const footerNav = [
   { label: 'Médias', href: '/media' },
   { label: 'Contact', href: '/contact' },
 ];
-
-const socialIcons: Record<string, React.ElementType> = {
-  github: GithubIcon,
-  linkedin: LinkedinIcon,
-  twitter: TwitterIcon,
-  'Twitter/X': TwitterIcon,
-  globe: ExternalLink,
-};
 
 export default function Footer() {
   const { data: profileRes } = useQuery({
@@ -71,21 +63,18 @@ export default function Footer() {
           <div>
             <h3 className="font-semibold mb-3">Réseaux sociaux</h3>
             <div className="flex items-center gap-3">
-              {socialLinks.filter((l) => l.is_active).map((link) => {
-                const Icon = socialIcons[link.icon || link.platform] || ExternalLink;
-                return (
-                  <a
-                    key={link.id}
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-2 text-muted-foreground hover:text-foreground transition-colors"
-                    aria-label={link.platform}
-                  >
-                    <Icon className="h-5 w-5" />
-                  </a>
-                );
-              })}
+              {socialLinks.filter((l) => l.is_active).map((link) => (
+                <a
+                  key={link.id}
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-2 text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label={link.platform}
+                >
+                  <SocialIcon platform={link.platform} icon={link.icon} className="h-5 w-5" />
+                </a>
+              ))}
             </div>
           </div>
         </div>

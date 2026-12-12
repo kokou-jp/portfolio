@@ -1,11 +1,12 @@
 ﻿import { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2, Save, Link as LinkIcon, Upload } from 'lucide-react';
+import { Plus, Trash2, Save, Link as LinkIcon, Upload, Images } from 'lucide-react';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { useToast } from '@/hooks/use-toast';
-import { mediaService, profileService } from '@/services/api';
+import { profileService } from '@/services/api';
 import { ApiError } from '@/lib/api';
-import type { Profile, SocialLink } from '@/types';
+import MediaPickerDialog from '@/components/admin/MediaPickerDialog';
+import type { Media, Profile, SocialLink } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -61,6 +62,7 @@ export default function ProfileAdminPage() {
   const [newLink, setNewLink] = useState(emptySocialLink);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deleteLinkTarget, setDeleteLinkTarget] = useState<SocialLink | null>(null);
+  const [pickerTarget, setPickerTarget] = useState<'hero' | 'about' | null>(null);
 
   const { data } = useQuery({ queryKey: ['profile', 'admin'], queryFn: profileService.getAdminProfile });
   const profile = data?.data;
@@ -83,14 +85,29 @@ export default function ProfileAdminPage() {
   });
 
   /**
-   * Enregistre immédiatement le profil (utilisé par le bouton Enregistrer et
-   * après chaque upload de photo, pour éviter d'oublier de valider).
+   * Met à jour le formulaire et tous les caches avec le profil renvoyé par
+   * l'API (admin + accueil public).
+   */
+  const syncSavedProfile = (response?: { data?: Profile }) => {
+    const saved = response?.data;
+    if (saved) {
+      setFormData(toForm(saved));
+      queryClient.setQueryData(['profile', 'admin'], response);
+      // Met à jour immédiatement l'accueil (hero + À propos) sans attendre un refetch.
+      queryClient.setQueryData(['profile'], response);
+    }
+    queryClient.invalidateQueries({ queryKey: ['profile'] });
+    return saved;
+  };
+
+  /**
+   * Enregistre immédiatement le profil (utilisé par le bouton Enregistrer).
    */
   const saveProfile = async (next: ProfileForm, successTitle: string): Promise<boolean> => {
     if (!next.title.trim() || !next.bio.trim()) {
       toast({
         title: 'Titre et bio obligatoires',
-        description: "Renseignez le titre et la bio courte avant d'enregistrer une photo.",
+        description: "Renseignez le titre et la bio courte avant d'enregistrer.",
         variant: 'destructive',
       });
       return false;
@@ -98,14 +115,7 @@ export default function ProfileAdminPage() {
 
     try {
       const response = await updateProfileMutation.mutateAsync(next);
-      const saved = response?.data;
-      if (saved) {
-        setFormData(toForm(saved));
-        queryClient.setQueryData(['profile', 'admin'], response);
-        // Met à jour immédiatement l'accueil (hero + À propos) sans attendre un refetch.
-        queryClient.setQueryData(['profile'], response);
-      }
-      queryClient.invalidateQueries({ queryKey: ['profile'] });
+      syncSavedProfile(response);
       toast({ title: successTitle });
       return true;
     } catch (error) {
@@ -118,44 +128,49 @@ export default function ProfileAdminPage() {
     }
   };
 
-  const handleAvatarUpload = async (file: File) => {
-    setIsUploadingAvatar(true);
+  /**
+   * Upload + sauvegarde atomiques : le backend enregistre le fichier dans un
+   * dossier `profile/` dédié ET l'URL sur le profil en une seule requête.
+   * Il n'y a donc plus de second appel PUT qui pouvait échouer.
+   */
+  const handlePhotoUpload = async (target: 'hero' | 'about', file: File) => {
+    const setUploading = target === 'hero' ? setIsUploadingAvatar : setIsUploadingAboutAvatar;
+    const successTitle = target === 'hero' ? 'Photo du hero enregistrée' : 'Photo À propos enregistrée';
+
+    setUploading(true);
     try {
       const fd = new FormData();
       fd.append('file', file);
-      fd.append('type', 'image');
-      const response = await mediaService.upload(fd);
-      const url = response?.data?.url;
-      if (!url) throw new Error("L'upload n'a renvoyé aucune URL. Vérifiez le stockage Supabase.");
-      const next = { ...formData, avatar_url: url };
-      setFormData(next);
-      // Persistance immédiate : sinon l'URL reste uniquement dans le navigateur.
-      await saveProfile(next, 'Photo du hero enregistrée');
+      fd.append('target', target);
+      const response = await profileService.uploadPhoto(fd);
+      syncSavedProfile(response);
+      toast({ title: successTitle });
     } catch (e) {
       toast({ title: "Impossible d'importer l'image", description: describeError(e, 'Réessayez.'), variant: 'destructive' });
     } finally {
-      setIsUploadingAvatar(false);
-      if (fileRef.current) fileRef.current.value = '';
+      setUploading(false);
+      if (target === 'hero' && fileRef.current) fileRef.current.value = '';
+      if (target === 'about' && aboutFileRef.current) aboutFileRef.current.value = '';
     }
   };
 
-  const handleAboutAvatarUpload = async (file: File) => {
-    setIsUploadingAboutAvatar(true);
+  /** Rattache une image existante de la médiathèque au profil. */
+  const handlePickMedia = async (media: Media) => {
+    const target = pickerTarget;
+    if (!target) return;
+
+    const setUploading = target === 'hero' ? setIsUploadingAvatar : setIsUploadingAboutAvatar;
+    const successTitle = target === 'hero' ? 'Photo du hero enregistrée' : 'Photo À propos enregistrée';
+
+    setUploading(true);
     try {
-      const fd = new FormData();
-      fd.append('file', file);
-      fd.append('type', 'image');
-      const response = await mediaService.upload(fd);
-      const url = response?.data?.url;
-      if (!url) throw new Error("L'upload n'a renvoyé aucune URL. Vérifiez le stockage Supabase.");
-      const next = { ...formData, about_avatar_url: url };
-      setFormData(next);
-      await saveProfile(next, 'Photo À propos enregistrée');
+      const response = await profileService.updatePhotoUrl({ url: media.url, target });
+      syncSavedProfile(response);
+      toast({ title: successTitle });
     } catch (e) {
-      toast({ title: "Impossible d'importer l'image", description: describeError(e, 'Réessayez.'), variant: 'destructive' });
+      toast({ title: "Impossible d'utiliser cette image", description: describeError(e, 'Réessayez.'), variant: 'destructive' });
     } finally {
-      setIsUploadingAboutAvatar(false);
-      if (aboutFileRef.current) aboutFileRef.current.value = '';
+      setUploading(false);
     }
   };
 
@@ -199,8 +214,9 @@ export default function ProfileAdminPage() {
                   <div className="space-y-2"><Label htmlFor="avatar_url">URL de l'image</Label><Input id="avatar_url" value={formData.avatar_url} onChange={(e) => setFormData({ ...formData, avatar_url: e.target.value })} placeholder="https://..." /></div>
                   <div className="space-y-2">
                     <Label>Importer depuis l'appareil</Label>
-                    <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && handleAvatarUpload(e.target.files[0])} />
+                    <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && handlePhotoUpload('hero', e.target.files[0])} />
                     <Button type="button" variant="outline" className="w-full" onClick={() => fileRef.current?.click()} disabled={isUploadingAvatar}><Upload className="mr-2 h-4 w-4" />{isUploadingAvatar ? 'Import...' : 'Choisir une image'}</Button>
+                    <Button type="button" variant="secondary" className="w-full" onClick={() => setPickerTarget('hero')} disabled={isUploadingAvatar}><Images className="mr-2 h-4 w-4" />Médiathèque</Button>
                   </div>
                 </div>
               </CardContent>
@@ -220,8 +236,9 @@ export default function ProfileAdminPage() {
                   <div className="space-y-2"><Label htmlFor="about_avatar_url">URL de l'image</Label><Input id="about_avatar_url" value={formData.about_avatar_url} onChange={(e) => setFormData({ ...formData, about_avatar_url: e.target.value })} placeholder="https://..." /></div>
                   <div className="space-y-2">
                     <Label>Importer depuis l'appareil</Label>
-                    <input ref={aboutFileRef} type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && handleAboutAvatarUpload(e.target.files[0])} />
+                    <input ref={aboutFileRef} type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && handlePhotoUpload('about', e.target.files[0])} />
                     <Button type="button" variant="outline" className="w-full" onClick={() => aboutFileRef.current?.click()} disabled={isUploadingAboutAvatar}><Upload className="mr-2 h-4 w-4" />{isUploadingAboutAvatar ? 'Import...' : 'Choisir une image'}</Button>
+                    <Button type="button" variant="secondary" className="w-full" onClick={() => setPickerTarget('about')} disabled={isUploadingAboutAvatar}><Images className="mr-2 h-4 w-4" />Médiathèque</Button>
                   </div>
                 </div>
               </CardContent>
@@ -273,6 +290,12 @@ export default function ProfileAdminPage() {
           <AlertDialogFooter><AlertDialogCancel>Annuler</AlertDialogCancel><AlertDialogAction onClick={() => { if (deleteLinkTarget) setSocialLinks(socialLinks.filter((l) => l.id !== deleteLinkTarget.id)); setDeleteLinkTarget(null); }} className="bg-red-600 hover:bg-red-700">Supprimer</AlertDialogAction></AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <MediaPickerDialog
+        open={pickerTarget !== null}
+        onOpenChange={(open) => { if (!open) setPickerTarget(null); }}
+        onSelect={handlePickMedia}
+      />
     </div>
   );
 }

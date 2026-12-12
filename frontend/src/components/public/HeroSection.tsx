@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { ArrowRight, Download, Eye, MapPin, Sparkles } from 'lucide-react';
-import { GithubIcon, LinkedinIcon, TwitterIcon } from '@/components/ui/social-icons';
-import { ExternalLink } from 'lucide-react';
+import { SocialIcon } from '@/components/ui/social-icons';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -10,14 +9,6 @@ import { profileService, cvService, settingsService } from '@/services/api';
 import type { Profile, SocialLink, CvFile } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import CvReaderModal from '@/components/public/CvReaderModal';
-
-const socialIcons: Record<string, React.ElementType> = {
-  github: GithubIcon,
-  linkedin: LinkedinIcon,
-  twitter: TwitterIcon,
-  'Twitter/X': TwitterIcon,
-  globe: ExternalLink,
-};
 
 export default function HeroSection() {
   const [showCv, setShowCv] = useState(false);
@@ -162,21 +153,18 @@ export default function HeroSection() {
             {socialLinks.length > 0 && (
               <div className="animate-fade-in-up flex items-center gap-2 pt-1" style={{ animationDelay: '400ms' }}>
                 <span className="mr-1 text-sm text-muted-foreground">Suivez-moi</span>
-                {socialLinks.slice(0, 4).map((link) => {
-                  const Icon = socialIcons[link.icon || link.platform] || ExternalLink;
-                  return (
-                    <a
-                      key={link.id}
-                      href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="rounded-full border border-border/60 bg-background/60 p-2.5 text-muted-foreground backdrop-blur transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:text-primary"
-                      aria-label={link.platform}
-                    >
-                      <Icon className="h-5 w-5" />
-                    </a>
-                  );
-                })}
+                {socialLinks.slice(0, 4).map((link) => (
+                  <a
+                    key={link.id}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-full border border-border/60 bg-background/60 p-2.5 text-muted-foreground backdrop-blur transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:text-primary"
+                    aria-label={link.platform}
+                  >
+                    <SocialIcon platform={link.platform} icon={link.icon} className="h-5 w-5" />
+                  </a>
+                ))}
               </div>
             )}
           </div>

@@ -2,12 +2,22 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Media;
 use App\Models\Profile;
 use App\Models\SocialLink;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class ProfileController extends Controller
 {
+    /** Mimetypes acceptés pour les photos de profil. */
+    private const PHOTO_MIMES = 'jpg,jpeg,png,gif,webp';
+
+    /** Dossier de stockage dédié aux photos de profil. */
+    private const PHOTO_FOLDER = 'profile';
+
     /**
      * Get the public profile with social links.
      */
@@ -50,18 +60,15 @@ class ProfileController extends Controller
 
     /**
      * Update profile details (Admin).
+     *
+     * `title` et `bio` sont facultatifs pour permettre les mises à jour
+     * partielles (par exemple envoyer uniquement une nouvelle photo).
      */
     public function update(Request $request)
     {
-        $profile = Profile::first();
-
-        if (!$profile) {
-            $profile = new Profile();
-        }
-
         $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'bio' => 'required|string',
+            'title' => 'sometimes|required|string|max:255',
+            'bio' => 'sometimes|required|string',
             'location' => 'nullable|string|max:255',
             'availability_status' => 'nullable|string|max:255',
             'phone' => 'nullable|string|max:255',
@@ -69,6 +76,15 @@ class ProfileController extends Controller
             'about_avatar_url' => 'nullable|url',
             'long_bio' => 'nullable|string',
         ]);
+
+        $profile = Profile::first();
+
+        if (!$profile) {
+            $profile = new Profile([
+                'title' => $validated['title'] ?? 'Développeur',
+                'bio' => $validated['bio'] ?? '',
+            ]);
+        }
 
         // If user is authenticated, associate user_id
         if (auth()->check()) {
@@ -81,8 +97,124 @@ class ProfileController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Profil mis à jour avec succès.',
-            'data' => $profile
+            'data' => $profile->load('socialLinks')
         ]);
+    }
+
+    /**
+     * Upload a profile photo and save it in a single request (Admin).
+     *
+     * Contrairement à l'ancien flux (upload média puis PUT profil), cette
+     * route enregistre le fichier ET l'URL sur le profil dans la même
+     * requête : il n'y a plus de second appel qui pouvait échouer et laisser
+     * la photo uniquement dans la médiathèque.
+     */
+    public function uploadPhoto(Request $request)
+    {
+        $validated = $request->validate([
+            'file' => 'required|file|max:10240|mimes:' . self::PHOTO_MIMES,
+            'target' => 'required|string|in:hero,about',
+        ]);
+
+        $file = $request->file('file');
+
+        if (! $file->isValid()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Fichier de téléchargement invalide.'
+            ], 400);
+        }
+
+        // Nouveau dossier dédié : les photos de profil ne sont plus mélangées
+        // avec les autres médias de la bibliothèque.
+        $path = $file->store(self::PHOTO_FOLDER, 'public');
+
+        if ($path === false || $path === '') {
+            return response()->json([
+                'success' => false,
+                'message' => "L'enregistrement du fichier a échoué. Vérifiez la configuration du stockage (S3/Supabase).",
+            ], 500);
+        }
+
+        $url = Storage::disk('public')->url($path);
+
+        $profile = $this->currentProfile();
+        $column = $validated['target'] === 'about' ? 'about_avatar_url' : 'avatar_url';
+        $profile->{$column} = $url;
+        $profile->save();
+
+        // On garde aussi une trace dans la médiathèque (sans bloquer la sauvegarde).
+        try {
+            Media::create([
+                'filename' => $file->getClientOriginalName(),
+                'path' => $path,
+                'url' => $url,
+                'mime_type' => $file->getMimeType() ?: 'image/jpeg',
+                'file_size' => $file->getSize(),
+                'type' => 'image',
+            ]);
+        } catch (Throwable $e) {
+            Log::warning('Photo de profil enregistrée mais ajout médiathèque impossible', [
+                'path' => $path,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Photo de profil enregistrée.',
+            'url' => $url,
+            'data' => $profile->fresh()->load('socialLinks'),
+        ]);
+    }
+
+    /**
+     * Attach an existing image URL to the profile (Admin).
+     *
+     * Utilisé par le sélecteur de médiathèque pour réutiliser une image déjà
+     * importée, sans dépendre des champs titre/bio du formulaire.
+     */
+    public function updatePhotoUrl(Request $request)
+    {
+        $validated = $request->validate([
+            'url' => 'required|url',
+            'target' => 'required|string|in:hero,about',
+        ]);
+
+        $profile = $this->currentProfile();
+        $column = $validated['target'] === 'about' ? 'about_avatar_url' : 'avatar_url';
+        $profile->{$column} = $validated['url'];
+        $profile->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Photo de profil enregistrée.',
+            'url' => $validated['url'],
+            'data' => $profile->fresh()->load('socialLinks'),
+        ]);
+    }
+
+    /**
+     * Récupère le profil unique, ou en prépare un nouveau rattaché à l'admin.
+     */
+    private function currentProfile(): Profile
+    {
+        $profile = Profile::first();
+
+        if ($profile) {
+            return $profile;
+        }
+
+        $profile = new Profile([
+            'title' => 'Développeur',
+            'bio' => '',
+        ]);
+
+        if (auth()->check()) {
+            $profile->user_id = auth()->id();
+        }
+
+        return $profile;
     }
 
     /**
@@ -131,5 +263,3 @@ class ProfileController extends Controller
         ]);
     }
 }
-
-
