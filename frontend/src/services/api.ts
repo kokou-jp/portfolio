@@ -67,7 +67,9 @@ export const profileService = {
   getPublicProfile: () => api.get<ApiResponse<Profile>>('/profile'),
   getSocialLinks: () => api.get<ApiResponse<SocialLink[]>>('/social-links'),
   getAdminProfile: () => api.get<ApiResponse<Profile>>('/admin/profile', true),
-  updateProfile: (data: Partial<Profile>) =>
+  // `name` appartient à la table users : le backend le met à jour en même
+  // temps que le profil.
+  updateProfile: (data: Partial<Profile> & { name?: string }) =>
     api.put<ApiResponse<Profile>>('/admin/profile', data, true),
   // Upload + sauvegarde atomiques de la photo (hero ou à propos).
   uploadPhoto: (formData: FormData) =>

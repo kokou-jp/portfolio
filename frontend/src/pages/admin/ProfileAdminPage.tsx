@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2, Save, Link as LinkIcon, Upload, Images } from 'lucide-react';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/use-auth';
 import { profileService } from '@/services/api';
 import { ApiError } from '@/lib/api';
 import MediaPickerDialog from '@/components/admin/MediaPickerDialog';
@@ -28,6 +29,7 @@ function describeError(error: unknown, fallback: string) {
 }
 
 type ProfileForm = {
+  name: string;
   title: string;
   bio: string;
   location: string;
@@ -39,6 +41,7 @@ type ProfileForm = {
 };
 
 const toForm = (profile: Profile): ProfileForm => ({
+  name: profile.user?.name || '',
   title: profile.title || '',
   bio: profile.bio || '',
   location: profile.location || '',
@@ -52,12 +55,13 @@ const toForm = (profile: Profile): ProfileForm => ({
 export default function ProfileAdminPage() {
   usePageMeta({ title: 'Profil', description: 'Modifiez les informations de votre profil.' });
   const { toast } = useToast();
+  const { updateUser } = useAuth();
   const queryClient = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
   const aboutFileRef = useRef<HTMLInputElement>(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isUploadingAboutAvatar, setIsUploadingAboutAvatar] = useState(false);
-  const [formData, setFormData] = useState<ProfileForm>({ title: '', bio: '', location: '', availability_status: '', phone: '', avatar_url: '', about_avatar_url: '', long_bio: '' });
+  const [formData, setFormData] = useState<ProfileForm>({ name: '', title: '', bio: '', location: '', availability_status: '', phone: '', avatar_url: '', about_avatar_url: '', long_bio: '' });
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
   const [newLink, setNewLink] = useState(emptySocialLink);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -95,6 +99,9 @@ export default function ProfileAdminPage() {
       queryClient.setQueryData(['profile', 'admin'], response);
       // Met à jour immédiatement l'accueil (hero + À propos) sans attendre un refetch.
       queryClient.setQueryData(['profile'], response);
+      // Le nom vient de la table users : on rafraîchit aussi l'utilisateur
+      // affiché dans la barre latérale admin.
+      if (saved.user) updateUser(saved.user);
     }
     queryClient.invalidateQueries({ queryKey: ['profile'] });
     return saved;
@@ -104,10 +111,10 @@ export default function ProfileAdminPage() {
    * Enregistre immédiatement le profil (utilisé par le bouton Enregistrer).
    */
   const saveProfile = async (next: ProfileForm, successTitle: string): Promise<boolean> => {
-    if (!next.title.trim() || !next.bio.trim()) {
+    if (!next.name.trim() || !next.title.trim() || !next.bio.trim()) {
       toast({
-        title: 'Titre et bio obligatoires',
-        description: "Renseignez le titre et la bio courte avant d'enregistrer.",
+        title: 'Nom, titre et bio obligatoires',
+        description: 'Renseignez votre nom, votre titre et la bio courte avant d\'enregistrer.',
         variant: 'destructive',
       });
       return false;
@@ -198,11 +205,20 @@ export default function ProfileAdminPage() {
     setNewLink(emptySocialLink);
   };
 
-  const initials = (formData.title || 'JP').split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2);
+  const initials = (formData.name || 'JP').split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2);
 
   return (
     <div className="space-y-6">
-      <div><h1 className="text-3xl font-bold tracking-tight">Profil</h1><p className="text-muted-foreground">Modifiez les informations de votre profil</p></div>
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">Profil</h1>
+        <p className="text-muted-foreground">Modifiez les informations de votre profil</p>
+        {profile?.user && (
+          <p className="mt-2 text-sm text-muted-foreground">
+            Compte : <span className="font-medium text-foreground">{profile.user.name}</span>
+            {profile.user.email ? ` · ${profile.user.email}` : ''}
+          </p>
+        )}
+      </div>
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-1">
@@ -248,6 +264,7 @@ export default function ProfileAdminPage() {
           <Card className="lg:col-span-2">
             <CardHeader><CardTitle>Informations générales</CardTitle></CardHeader>
             <CardContent className="space-y-4">
+              <div className="space-y-2"><Label htmlFor="name">Nom complet</Label><Input id="name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="ex: Jean Paul Klouvi" /><p className="text-xs text-muted-foreground">Ce nom est enregistré dans la table utilisateur et affiché sur tout le site.</p></div>
               <div className="space-y-2"><Label htmlFor="title">Titre</Label><Input id="title" value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} placeholder="ex: Développeur Full-Stack" /></div>
               <div className="space-y-2"><Label htmlFor="bio">Bio courte</Label><Textarea id="bio" value={formData.bio} onChange={(e) => setFormData({ ...formData, bio: e.target.value })} rows={3} /></div>
               <div className="space-y-2"><Label htmlFor="long_bio">Bio longue</Label><Textarea id="long_bio" value={formData.long_bio} onChange={(e) => setFormData({ ...formData, long_bio: e.target.value })} rows={6} /></div>

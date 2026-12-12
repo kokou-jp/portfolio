@@ -9,6 +9,8 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  /** Met à jour l'utilisateur courant sans reconnexion (ex. changement de nom). */
+  updateUser: (user: User) => void;
   isAuthenticated: boolean;
 }
 
@@ -97,8 +99,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const isAuthenticated = !!token && !!user;
 
+  const updateUser = (nextUser: User) => {
+    localStorage.setItem('auth_user', JSON.stringify(nextUser));
+    setUser(nextUser);
+  };
+
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, logout, isAuthenticated }}>
+    <AuthContext.Provider value={{ user, token, loading, login, logout, updateUser, isAuthenticated }}>
       {children}
     </AuthContext.Provider>
   );

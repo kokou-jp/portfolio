@@ -23,7 +23,9 @@ class ProfileController extends Controller
      */
     public function show()
     {
-        $profile = Profile::with('socialLinks')->first();
+        // En public on expose uniquement l'identifiant et le nom de l'utilisateur
+        // (pas l'e-mail).
+        $profile = Profile::with(['socialLinks', 'user:id,name'])->first();
         
         if (!$profile) {
             return response()->json([
@@ -43,7 +45,7 @@ class ProfileController extends Controller
      */
     public function adminShow()
     {
-        $profile = Profile::with('socialLinks')->first();
+        $profile = Profile::with(['socialLinks', 'user'])->first();
 
         if (!$profile) {
             return response()->json([
@@ -67,6 +69,8 @@ class ProfileController extends Controller
     public function update(Request $request)
     {
         $validated = $request->validate([
+            // Le nom appartient à la table `users`, pas à `profiles`.
+            'name' => 'sometimes|required|string|max:255',
             'title' => 'sometimes|required|string|max:255',
             'bio' => 'sometimes|required|string',
             'location' => 'nullable|string|max:255',
@@ -76,6 +80,9 @@ class ProfileController extends Controller
             'about_avatar_url' => 'nullable|url',
             'long_bio' => 'nullable|string',
         ]);
+
+        $newName = $validated['name'] ?? null;
+        unset($validated['name']);
 
         $profile = Profile::first();
 
@@ -94,10 +101,21 @@ class ProfileController extends Controller
         $profile->fill($validated);
         $profile->save();
 
+        // Le nom est stocké dans la table `users` : on met à jour l'utilisateur
+        // rattaché au profil (ou l'admin connecté à défaut).
+        if ($newName !== null) {
+            $targetUser = $profile->user ?: (auth()->check() ? auth()->user() : null);
+
+            if ($targetUser) {
+                $targetUser->name = $newName;
+                $targetUser->save();
+            }
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Profil mis à jour avec succès.',
-            'data' => $profile->load('socialLinks')
+            'data' => $profile->fresh()->load(['socialLinks', 'user'])
         ]);
     }
 
@@ -164,7 +182,7 @@ class ProfileController extends Controller
             'success' => true,
             'message' => 'Photo de profil enregistrée.',
             'url' => $url,
-            'data' => $profile->fresh()->load('socialLinks'),
+            'data' => $profile->fresh()->load(['socialLinks', 'user']),
         ]);
     }
 
@@ -190,7 +208,7 @@ class ProfileController extends Controller
             'success' => true,
             'message' => 'Photo de profil enregistrée.',
             'url' => $validated['url'],
-            'data' => $profile->fresh()->load('socialLinks'),
+            'data' => $profile->fresh()->load(['socialLinks', 'user']),
         ]);
     }
 
@@ -259,7 +277,7 @@ class ProfileController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Réseaux sociaux mis à jour avec succès.',
-            'data' => $profile->load('socialLinks')
+            'data' => $profile->load(['socialLinks', 'user'])
         ]);
     }
 }
