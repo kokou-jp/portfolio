@@ -143,9 +143,8 @@ server {
     access_log /dev/stdout;
     error_log  /dev/stderr warn;
 
-    add_header X-Frame-Options "SAMEORIGIN" always;
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    # Les en-têtes de sécurité sont ajoutés par le middleware Laravel
+    # (App\Http\Middleware\SecurityHeaders) pour éviter les doublons.
 
     location / {
         try_files $uri $uri/ /index.php?$query_string;

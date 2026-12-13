@@ -24,8 +24,10 @@ class SecurityHeaders
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
 
-        // HSTS uniquement en HTTPS (Render/Cloudflare terminent TLS en amont).
-        if ($request->isSecure()) {
+        // HSTS : l'API n'est exposée qu'en HTTPS via Render. On l'ajoute même si
+        // la détection du proxy échoue (les navigateurs ignorent cet en-tête
+        // reçu en clair, il n'y a donc aucun risque).
+        if ($request->isSecure() || app()->environment('production')) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         }
 
