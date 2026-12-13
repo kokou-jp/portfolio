@@ -238,9 +238,26 @@ class ProfileController extends Controller
     /**
      * Get active social links.
      */
+    /**
+     * Get the active social links of the primary profile (public + admin).
+     *
+     * On se limite au profil principal (`Profile::first()`, le même que celui
+     * affiché et édité) : plusieurs profils ont existé et l'ancienne requête
+     * renvoyait leurs liens à tous, ce qui affichait chaque icône en double.
+     */
     public function socialLinks()
     {
-        $links = SocialLink::where('is_active', true)->orderBy('sort_order')->get();
+        $profile = Profile::first();
+
+        $links = $profile
+            ? $profile->socialLinks()->where('is_active', true)->orderBy('sort_order')->get()
+            : collect();
+
+        // Filet de sécurité : une plateforme ne doit apparaître qu'une fois.
+        $links = $links
+            ->unique(fn (SocialLink $link) => mb_strtolower(trim((string) $link->platform)))
+            ->values();
+
         return response()->json([
             'success' => true,
             'data' => $links
@@ -269,8 +286,18 @@ class ProfileController extends Controller
         // Delete existing links
         $profile->socialLinks()->delete();
 
-        // Create new links
+        // Crée les nouveaux liens en ignorant les doublons de plateforme
+        // (insensible à la casse) : une seule icône par réseau.
+        $seen = [];
+
         foreach ($request->links as $linkData) {
+            $key = mb_strtolower(trim((string) ($linkData['platform'] ?? '')));
+
+            if ($key === '' || in_array($key, $seen, true)) {
+                continue;
+            }
+
+            $seen[] = $key;
             $profile->socialLinks()->create($linkData);
         }
 
