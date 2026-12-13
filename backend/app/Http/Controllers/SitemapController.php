@@ -98,7 +98,7 @@ class SitemapController extends Controller
     {
         $content = "User-agent: *\n";
         $content .= "Allow: /\n";
-        $content .= "Disallow: /admin\n";
+        $content .= "Disallow: /klouviAdmin\n";
         $content .= "Disallow: /login\n";
         $content .= "\n";
         $content .= "Sitemap: " . config('portfolio.frontend_url', config('app.url', 'http://localhost:5173')) . "/sitemap.xml\n";

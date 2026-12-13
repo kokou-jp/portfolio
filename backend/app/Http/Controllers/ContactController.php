@@ -34,7 +34,7 @@ class ContactController extends Controller
             "Nouveau message de contact reçu de: {$message->name} ({$message->email})\n\n"
             . "Sujet: {$message->subject}\n\n"
             . "Message:\n{$message->message}\n\n"
-            . "Ouvrir la conversation : " . rtrim((string) config('portfolio.frontend_url'), '/') . '/admin/messages/' . $message->id,
+            . "Ouvrir la conversation : " . rtrim((string) config('portfolio.frontend_url'), '/') . '/klouviAdmin/messages/' . $message->id,
             $message->email
         );
 

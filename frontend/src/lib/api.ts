@@ -42,16 +42,32 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     }
   }
 
+  // Sans timeout explicite, le navigateur peut attendre très longtemps quand
+  // Render redémarre ou met du temps à répondre (ERR_CONNECTION_TIMED_OUT).
+  const timeoutMs = 45_000;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
   let response: Response;
   try {
     response = await fetch(`${API_URL}${path}`, {
       ...rest,
       headers: requestHeaders,
       body: isFormData ? body : body,
+      signal: rest.signal ?? controller.signal,
     });
-  } catch (_networkError) {
-    // Erreur réseau (offline, CORS, DNS...) — fetch ne la wrap pas en ApiError par défaut
-    throw new ApiError('Impossible de contacter le serveur.', 0);
+  } catch (error) {
+    // Erreur réseau (offline, CORS, DNS, timeout...) — fetch ne la wrap pas
+    // en ApiError par défaut.
+    const aborted = error instanceof DOMException && error.name === 'AbortError';
+    throw new ApiError(
+      aborted
+        ? 'Le serveur met trop de temps à répondre. Réessayez dans un instant.'
+        : 'Impossible de contacter le serveur.',
+      0,
+    );
+  } finally {
+    clearTimeout(timeoutId);
   }
 
   // 204 No Content : pas de body à parser

@@ -50,7 +50,7 @@ class ProfileUserNameTest extends TestCase
 
         // Mise à jour partielle : seuls le nom et les champs du profil restent
         // facultatifs, ce qui permet de renommer sans renvoyer titre/bio.
-        $this->putJson('/api/admin/profile', [
+        $this->putJson('/api/klouviAdmin/profile', [
             'name' => 'Jean Paul Klouvi',
         ])->assertOk()
             ->assertJsonPath('data.user.name', 'Jean Paul Klouvi')
@@ -73,7 +73,7 @@ class ProfileUserNameTest extends TestCase
         $this->profileFor($admin);
         $this->actingAs($admin, 'sanctum');
 
-        $this->putJson('/api/admin/profile', [
+        $this->putJson('/api/klouviAdmin/profile', [
             'name' => '',
         ])->assertStatus(422)
             ->assertJsonValidationErrors('name');
@@ -85,7 +85,7 @@ class ProfileUserNameTest extends TestCase
         $this->profileFor($admin);
         $this->actingAs($admin, 'sanctum');
 
-        $this->getJson('/api/admin/profile')
+        $this->getJson('/api/klouviAdmin/profile')
             ->assertOk()
             ->assertJsonPath('data.user.name', 'Jean Paul')
             ->assertJsonPath('data.user.email', 'admin@example.com');

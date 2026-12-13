@@ -1,5 +1,5 @@
-﻿import { lazy, Suspense } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
+import { Navigate, Routes, Route, useLocation } from 'react-router-dom'
 import { usePageTracking } from '@/hooks/use-page-tracking'
 import { AuthProvider } from '@/hooks/use-auth'
 import { ToastProvider } from '@/hooks/use-toast'
@@ -46,6 +46,16 @@ const CvAdminPage = lazy(() => import('@/pages/admin/CvAdminPage'))
 const ProfileAdminPage = lazy(() => import('@/pages/admin/ProfileAdminPage'))
 const SettingsAdminPage = lazy(() => import('@/pages/admin/SettingsAdminPage'))
 
+/**
+ * Ancienne URL d'administration : redirige `/admin/...` vers `/klouviAdmin/...`
+ * pour ne pas casser les favoris et les liens déjà envoyés par e-mail.
+ */
+function LegacyAdminRedirect() {
+  const location = useLocation()
+  const target = location.pathname.replace(/^\/admin/, '/klouviAdmin') + location.search + location.hash
+  return <Navigate to={target} replace />
+}
+
 function RouteFallback() {
   return (
     <div className="flex min-h-[60vh] items-center justify-center">
@@ -82,26 +92,29 @@ function App() {
             </Route>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
+            {/* Compatibilité avec l'ancienne URL d'administration. */}
+            <Route path="/admin" element={<LegacyAdminRedirect />} />
+            <Route path="/admin/*" element={<LegacyAdminRedirect />} />
             <Route element={<AdminRoute><AdminLayout /></AdminRoute>}>
-              <Route path="/admin" element={<DashboardPage />} />
-              <Route path="/admin/profile" element={<ProfileAdminPage />} />
-              <Route path="/admin/projects" element={<ProjectsAdminPage />} />
-              <Route path="/admin/projects/:id" element={<ProjectDetailAdminPage />} />
-              <Route path="/admin/skills" element={<SkillsAdminPage />} />
-              <Route path="/admin/skills/:id" element={<SkillDetailAdminPage />} />
-              <Route path="/admin/experiences" element={<ExperiencesAdminPage />} />
-              <Route path="/admin/experiences/:id" element={<ExperienceDetailAdminPage />} />
-              <Route path="/admin/educations" element={<EducationsAdminPage />} />
-              <Route path="/admin/educations/:id" element={<EducationDetailAdminPage />} />
-              <Route path="/admin/certifications" element={<CertificationsAdminPage />} />
-              <Route path="/admin/certifications/:id" element={<CertificationDetailAdminPage />} />
-              <Route path="/admin/posts" element={<PostsAdminPage />} />
-              <Route path="/admin/posts/:id" element={<PostDetailAdminPage />} />
-              <Route path="/admin/messages" element={<MessagesAdminPage />} />
-              <Route path="/admin/messages/:id" element={<MessageDetailPage />} />
-              <Route path="/admin/media" element={<MediaAdminPage />} />
-              <Route path="/admin/cv" element={<CvAdminPage />} />
-              <Route path="/admin/settings" element={<SettingsAdminPage />} />
+              <Route path="/klouviAdmin" element={<DashboardPage />} />
+              <Route path="/klouviAdmin/profile" element={<ProfileAdminPage />} />
+              <Route path="/klouviAdmin/projects" element={<ProjectsAdminPage />} />
+              <Route path="/klouviAdmin/projects/:id" element={<ProjectDetailAdminPage />} />
+              <Route path="/klouviAdmin/skills" element={<SkillsAdminPage />} />
+              <Route path="/klouviAdmin/skills/:id" element={<SkillDetailAdminPage />} />
+              <Route path="/klouviAdmin/experiences" element={<ExperiencesAdminPage />} />
+              <Route path="/klouviAdmin/experiences/:id" element={<ExperienceDetailAdminPage />} />
+              <Route path="/klouviAdmin/educations" element={<EducationsAdminPage />} />
+              <Route path="/klouviAdmin/educations/:id" element={<EducationDetailAdminPage />} />
+              <Route path="/klouviAdmin/certifications" element={<CertificationsAdminPage />} />
+              <Route path="/klouviAdmin/certifications/:id" element={<CertificationDetailAdminPage />} />
+              <Route path="/klouviAdmin/posts" element={<PostsAdminPage />} />
+              <Route path="/klouviAdmin/posts/:id" element={<PostDetailAdminPage />} />
+              <Route path="/klouviAdmin/messages" element={<MessagesAdminPage />} />
+              <Route path="/klouviAdmin/messages/:id" element={<MessageDetailPage />} />
+              <Route path="/klouviAdmin/media" element={<MediaAdminPage />} />
+              <Route path="/klouviAdmin/cv" element={<CvAdminPage />} />
+              <Route path="/klouviAdmin/settings" element={<SettingsAdminPage />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Routes>

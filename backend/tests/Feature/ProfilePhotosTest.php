@@ -38,7 +38,7 @@ class ProfilePhotosTest extends TestCase
         $hero = 'https://example.supabase.co/storage/v1/object/public/portfolio/media/hero.jpg';
         $about = 'https://example.supabase.co/storage/v1/object/public/portfolio/media/about.jpg';
 
-        $this->putJson('/api/admin/profile', [
+        $this->putJson('/api/klouviAdmin/profile', [
             'title' => 'Développeur',
             'bio' => 'Bio courte',
             'avatar_url' => $hero,
@@ -73,7 +73,7 @@ class ProfilePhotosTest extends TestCase
             'about_avatar_url' => 'https://example.com/about.jpg',
         ]);
 
-        $this->putJson('/api/admin/profile', [
+        $this->putJson('/api/klouviAdmin/profile', [
             'title' => 'Développeur',
             'bio' => 'Bio courte',
             'avatar_url' => $hero,
@@ -96,7 +96,7 @@ class ProfilePhotosTest extends TestCase
             'bio' => 'Bio courte',
         ]);
 
-        $this->post('/api/admin/profile/photo', [
+        $this->post('/api/klouviAdmin/profile/photo', [
             'file' => UploadedFile::fake()->create('hero.jpg', 120, 'image/jpeg'),
             'target' => 'hero',
         ])->assertOk()
@@ -127,7 +127,7 @@ class ProfilePhotosTest extends TestCase
 
         $about = 'https://example.supabase.co/storage/v1/object/public/portfolio/media/about.jpg';
 
-        $this->postJson('/api/admin/profile/photo-url', [
+        $this->postJson('/api/klouviAdmin/profile/photo-url', [
             'url' => $about,
             'target' => 'about',
         ])->assertOk()
@@ -155,7 +155,7 @@ class ProfilePhotosTest extends TestCase
 
         $hero = 'https://example.supabase.co/storage/v1/object/public/portfolio/media/hero.jpg';
 
-        $this->putJson('/api/admin/profile', [
+        $this->putJson('/api/klouviAdmin/profile', [
             'avatar_url' => $hero,
         ])->assertOk()
             ->assertJsonPath('data.avatar_url', $hero)

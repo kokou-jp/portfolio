@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { profileService, cvService, settingsService } from '@/services/api';
 import type { Profile, SocialLink, CvFile } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
+import { dedupeSocialLinks } from '@/lib/social-links';
 import CvReaderModal from '@/components/public/CvReaderModal';
 
 export default function HeroSection() {
@@ -38,7 +39,7 @@ export default function HeroSection() {
   const settings = settingsRes?.data || {};
 
   const profile: Profile | undefined = profileRes?.data;
-  const socialLinks: SocialLink[] = socialRes?.data || [];
+  const socialLinks: SocialLink[] = dedupeSocialLinks((socialRes?.data || []).filter((l) => l.is_active));
   const activeCv: CvFile | undefined = cvRes?.data;
 
   const openCvInModal = async () => {

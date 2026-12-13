@@ -88,7 +88,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // ==========================================
     // ADMIN ROUTES
     // ==========================================
-    Route::prefix('admin')->middleware('role:ADMIN,EDITOR')->group(function () {
+    Route::prefix('klouviAdmin')->middleware('role:ADMIN,EDITOR')->group(function () {
 
         // Recherche globale et notifications
         Route::get('/search', [SearchController::class, 'index'])->middleware('throttle:60,1');

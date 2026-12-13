@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { useToast } from '@/hooks/use-toast';
@@ -28,7 +28,7 @@ export default function LoginPage() {
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotSending, setForgotSending] = useState(false);
 
-  const from = (location.state as { from?: { pathname: string } } | null)?.from?.pathname || '/admin';
+  const from = (location.state as { from?: { pathname: string } } | null)?.from?.pathname || '/klouviAdmin';
 
   useEffect(() => {
     if (isAuthenticated) {

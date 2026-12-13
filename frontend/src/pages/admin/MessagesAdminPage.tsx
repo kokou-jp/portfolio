@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -124,7 +124,7 @@ export default function MessagesAdminPage() {
     onSuccess: () => {
       markedRef.current = null;
       setDraft('');
-      navigate('/admin/messages');
+      navigate('/klouviAdmin/messages');
       invalidateAll();
       toast({ title: 'Message marqué comme non lu.' });
     },
@@ -155,7 +155,7 @@ export default function MessagesAdminPage() {
     onSuccess: () => {
       toast({ title: 'Conversation supprimée.' });
       setDeleteTarget(null);
-      navigate('/admin/messages');
+      navigate('/klouviAdmin/messages');
       invalidateAll();
     },
     onError: () => toast({ title: 'Suppression impossible.', variant: 'destructive' }),
@@ -262,7 +262,7 @@ export default function MessagesAdminPage() {
                     <button
                       key={message.id}
                       type="button"
-                      onClick={() => navigate(`/admin/messages/${message.id}`)}
+                      onClick={() => navigate(`/klouviAdmin/messages/${message.id}`)}
                       className={cn(
                         'flex w-full gap-3 border-b p-3 text-left transition-colors hover:bg-accent/60',
                         id === message.id && 'bg-accent'
@@ -325,7 +325,7 @@ export default function MessagesAdminPage() {
                 <p className="text-sm text-destructive">
                   Cette conversation est introuvable.
                 </p>
-                <Button variant="outline" onClick={() => navigate('/admin/messages')}>
+                <Button variant="outline" onClick={() => navigate('/klouviAdmin/messages')}>
                   Retour aux conversations
                 </Button>
               </div>
@@ -336,7 +336,7 @@ export default function MessagesAdminPage() {
                     variant="ghost"
                     size="icon"
                     className="md:hidden"
-                    onClick={() => navigate('/admin/messages')}
+                    onClick={() => navigate('/klouviAdmin/messages')}
                     aria-label="Retour aux conversations"
                   >
                     <ArrowLeft className="h-5 w-5" />

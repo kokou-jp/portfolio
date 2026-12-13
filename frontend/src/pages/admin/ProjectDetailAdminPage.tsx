@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ExternalLink, Calendar, Star, Eye } from 'lucide-react';
@@ -30,7 +30,7 @@ export default function ProjectDetailAdminPage() {
   return (
     <div className="py-8 space-y-6">
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <Button asChild variant="ghost"><Link to="/admin/projects"><ArrowLeft className="mr-2 h-4 w-4" />Retour aux projets</Link></Button>
+        <Button asChild variant="ghost"><Link to="/klouviAdmin/projects"><ArrowLeft className="mr-2 h-4 w-4" />Retour aux projets</Link></Button>
         <div className="flex gap-2">
           {project?.demo_url && <Button variant="outline" asChild><a href={project.demo_url} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 h-4 w-4" />Démo</a></Button>}
           {project?.github_url && <Button variant="outline" asChild><a href={project.github_url} target="_blank" rel="noopener noreferrer"><GithubIcon className="mr-2 h-4 w-4" />GitHub</a></Button>}

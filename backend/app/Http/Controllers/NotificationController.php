@@ -37,7 +37,7 @@ class NotificationController extends Controller
                 'preview' => mb_strimwidth(str_replace("\n", ' ', $message->message), 0, 90, '…'),
                 'is_read' => (bool) $message->is_read,
                 'created_at' => $message->created_at,
-                'url' => '/admin/messages/' . $message->id,
+                'url' => '/klouviAdmin/messages/' . $message->id,
             ]);
 
         return response()->json([

@@ -39,18 +39,18 @@ import {
 import { cn } from '@/lib/utils';
 
 const navItems = [
-  { to: '/admin', icon: LayoutDashboard, label: 'Tableau de bord', end: true },
-  { to: '/admin/profile', icon: User, label: 'Profil' },
-  { to: '/admin/projects', icon: FolderOpen, label: 'Projets' },
-  { to: '/admin/skills', icon: Code2, label: 'Compétences' },
-  { to: '/admin/experiences', icon: Briefcase, label: 'Expériences' },
-  { to: '/admin/educations', icon: GraduationCap, label: 'Formations' },
-  { to: '/admin/certifications', icon: Award, label: 'Certifications' },
-  { to: '/admin/posts', icon: FileText, label: 'Articles' },
-  { to: '/admin/messages', icon: MessageSquare, label: 'Messages' },
-  { to: '/admin/media', icon: Image, label: 'Médias' },
-  { to: '/admin/cv', icon: File, label: 'CV' },
-  { to: '/admin/settings', icon: Settings, label: 'Paramètres', adminOnly: true },
+  { to: '/klouviAdmin', icon: LayoutDashboard, label: 'Tableau de bord', end: true },
+  { to: '/klouviAdmin/profile', icon: User, label: 'Profil' },
+  { to: '/klouviAdmin/projects', icon: FolderOpen, label: 'Projets' },
+  { to: '/klouviAdmin/skills', icon: Code2, label: 'Compétences' },
+  { to: '/klouviAdmin/experiences', icon: Briefcase, label: 'Expériences' },
+  { to: '/klouviAdmin/educations', icon: GraduationCap, label: 'Formations' },
+  { to: '/klouviAdmin/certifications', icon: Award, label: 'Certifications' },
+  { to: '/klouviAdmin/posts', icon: FileText, label: 'Articles' },
+  { to: '/klouviAdmin/messages', icon: MessageSquare, label: 'Messages' },
+  { to: '/klouviAdmin/media', icon: Image, label: 'Médias' },
+  { to: '/klouviAdmin/cv', icon: File, label: 'CV' },
+  { to: '/klouviAdmin/settings', icon: Settings, label: 'Paramètres', adminOnly: true },
 ];
 
 function relativeDate(value: string): string {
@@ -208,7 +208,7 @@ export default function AdminLayout() {
               >
                 <item.icon className="h-4 w-4" />
                 {item.label}
-                {item.to === '/admin/messages' && unreadCount > 0 && (
+                {item.to === '/klouviAdmin/messages' && unreadCount > 0 && (
                   <span className="ml-auto rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
                     {unreadCount > 99 ? '99+' : unreadCount}
                   </span>
@@ -376,7 +376,7 @@ function NotificationBell({
         </div>
         <div className="border-t p-1">
           <DropdownMenuItem
-            onSelect={() => onNavigate('/admin/messages')}
+            onSelect={() => onNavigate('/klouviAdmin/messages')}
             className="justify-center font-medium text-primary"
           >
             Voir tous les messages

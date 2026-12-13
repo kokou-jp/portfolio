@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { contactService } from '@/services/api';
 import { useQuery } from '@tanstack/react-query';
 import { profileService } from '@/services/api';
+import { dedupeSocialLinks } from '@/lib/social-links';
 
 const contactSchema = z.object({
   name: z.string().min(2, 'Le nom doit contenir au moins 2 caractères'),
@@ -70,7 +71,7 @@ export default function ContactSection() {
   };
 
   const profile = profileRes?.data;
-  const socialLinks = socialRes?.data || [];
+  const socialLinks = dedupeSocialLinks((socialRes?.data || []).filter((l) => l.is_active));
 
   return (
     <section id="contact" className="py-20">
@@ -107,9 +108,9 @@ export default function ContactSection() {
               )}
             </div>
 
-            {socialLinks.filter((l) => l.is_active).length > 0 && (
+            {socialLinks.length > 0 && (
               <div className="flex gap-3 pt-4">
-                {socialLinks.filter((l) => l.is_active).map((link) => (
+                {socialLinks.map((link) => (
                   <a
                     key={link.id}
                     href={link.url}

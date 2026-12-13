@@ -41,7 +41,7 @@ class DashboardPopularPostsTest extends TestCase
         $this->makePost('Article brouillon', 'brouillon', 'draft');
 
         $response = $this->actingAs($this->admin(), 'sanctum')
-            ->getJson('/api/admin/dashboard/popular-posts')
+            ->getJson('/api/klouviAdmin/dashboard/popular-posts')
             ->assertOk();
 
         $this->assertSame(2, count($response->json('data')));
@@ -72,7 +72,7 @@ class DashboardPopularPostsTest extends TestCase
         }
 
         $response = $this->actingAs($admin, 'sanctum')
-            ->getJson('/api/admin/dashboard/popular-posts')
+            ->getJson('/api/klouviAdmin/dashboard/popular-posts')
             ->assertOk();
 
         $this->assertSame('Très consulté', $response->json('data.0.title'));

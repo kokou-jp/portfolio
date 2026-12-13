@@ -1,4 +1,4 @@
-﻿import { useParams, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -30,7 +30,7 @@ export default function PostDetailAdminPage() {
     <div className="py-8">
       <div className="container mx-auto px-4 max-w-4xl">
         <Button asChild variant="ghost" className="mb-6">
-          <Link to="/admin/posts">
+          <Link to="/klouviAdmin/posts">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Retour aux articles
           </Link>

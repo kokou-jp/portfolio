@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Code2 } from 'lucide-react';
 import { SocialIcon } from '@/components/ui/social-icons';
+import { dedupeSocialLinks } from '@/lib/social-links';
 import { useQuery } from '@tanstack/react-query';
 import { profileService } from '@/services/api';
 import type { SocialLink } from '@/types';
@@ -29,7 +30,7 @@ export default function Footer() {
   });
 
   const profile = profileRes?.data;
-  const socialLinks: SocialLink[] = socialRes?.data || [];
+  const socialLinks: SocialLink[] = dedupeSocialLinks((socialRes?.data || []).filter((l) => l.is_active));
   const displayName = profile?.user?.name || 'Jean Paul';
   const displayBio = profile?.bio || 'Développeur Full-Stack passionné par la création d\'applications web modernes.';
 
@@ -63,7 +64,7 @@ export default function Footer() {
           <div>
             <h3 className="font-semibold mb-3">Réseaux sociaux</h3>
             <div className="flex items-center gap-3">
-              {socialLinks.filter((l) => l.is_active).map((link) => (
+              {socialLinks.map((link) => (
                 <a
                   key={link.id}
                   href={link.url}

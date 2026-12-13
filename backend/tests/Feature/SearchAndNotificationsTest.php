@@ -42,7 +42,7 @@ class SearchAndNotificationsTest extends TestCase
         ]);
 
         $response = $this->actingAs($admin, 'sanctum')
-            ->getJson('/api/admin/search?q=portfolio')
+            ->getJson('/api/klouviAdmin/search?q=portfolio')
             ->assertOk();
 
         $keys = collect($response->json('data.groups'))->pluck('key')->all();
@@ -54,7 +54,7 @@ class SearchAndNotificationsTest extends TestCase
     public function test_global_search_requires_two_characters(): void
     {
         $this->actingAs($this->admin(), 'sanctum')
-            ->getJson('/api/admin/search?q=a')
+            ->getJson('/api/klouviAdmin/search?q=a')
             ->assertOk()
             ->assertJsonPath('data.total', 0)
             ->assertJsonPath('data.groups', []);
@@ -81,14 +81,14 @@ class SearchAndNotificationsTest extends TestCase
         ]);
 
         $response = $this->actingAs($admin, 'sanctum')
-            ->getJson('/api/admin/notifications')
+            ->getJson('/api/klouviAdmin/notifications')
             ->assertOk();
 
         $this->assertSame(1, $response->json('data.unread_count'));
         $this->assertCount(2, $response->json('data.items'));
         $this->assertSame('message', $response->json('data.items.0.type'));
         $this->assertTrue($response->json('data.items.0.is_read') === false);
-        $this->assertStringContainsString('/admin/messages/', $response->json('data.items.0.url'));
+        $this->assertStringContainsString('/klouviAdmin/messages/', $response->json('data.items.0.url'));
     }
 
     public function test_conversations_are_sorted_by_latest_reply(): void
@@ -116,7 +116,7 @@ class SearchAndNotificationsTest extends TestCase
         ]);
 
         $response = $this->actingAs($admin, 'sanctum')
-            ->getJson('/api/admin/messages?per_page=50')
+            ->getJson('/api/klouviAdmin/messages?per_page=50')
             ->assertOk();
 
         $this->assertSame('Ancien', $response->json('data.data.0.name'));
@@ -136,11 +136,11 @@ class SearchAndNotificationsTest extends TestCase
         ]);
 
         $this->actingAs($admin, 'sanctum')
-            ->putJson('/api/admin/messages/' . $message->id . '/unread')
+            ->putJson('/api/klouviAdmin/messages/' . $message->id . '/unread')
             ->assertOk()
             ->assertJsonPath('data.is_read', false);
 
-        $this->getJson('/api/admin/messages')
+        $this->getJson('/api/klouviAdmin/messages')
             ->assertOk()
             ->assertJsonPath('unread_count', 1);
     }

@@ -59,7 +59,7 @@ class GmailMessagingTest extends TestCase
         ]);
 
         $this->actingAs($admin, 'sanctum')
-            ->postJson('/api/admin/messages/' . $message->id . '/reply', [
+            ->postJson('/api/klouviAdmin/messages/' . $message->id . '/reply', [
                 'body' => 'Bonjour Bob, oui je suis disponible.',
             ])
             ->assertCreated();
@@ -87,7 +87,7 @@ class GmailMessagingTest extends TestCase
         ]);
 
         $this->actingAs($admin, 'sanctum')
-            ->getJson('/api/admin/gmail/status')
+            ->getJson('/api/klouviAdmin/gmail/status')
             ->assertOk()
             ->assertJsonPath('data.configured', true)
             ->assertJsonPath('data.enabled', true);
