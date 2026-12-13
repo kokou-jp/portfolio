@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\NotifyNewContactMessage;
 use App\Models\Message;
 use App\Models\MessageReply;
 use App\Services\NotificationService;
@@ -28,21 +29,15 @@ class ContactController extends Controller
 
         $message = Message::create($validated);
 
-        $notification = $this->notifications->send(
-            (string) config('gmail.admin_email'),
-            "[Portfolio Contact] Nouveau message: {$message->subject}",
-            "Nouveau message de contact reçu de: {$message->name} ({$message->email})\n\n"
-            . "Sujet: {$message->subject}\n\n"
-            . "Message:\n{$message->message}\n\n"
-            . "Ouvrir la conversation : " . rtrim((string) config('portfolio.frontend_url'), '/') . '/klouviAdmin/messages/' . $message->id,
-            $message->email
-        );
+        // La notification part après l'envoi de la réponse : le visiteur n'est
+        // jamais bloqué par un SMTP/Gmail lent (source des timeouts Render).
+        NotifyNewContactMessage::dispatch($message)->afterResponse();
 
         return response()->json([
             'success' => true,
             'message' => 'Votre message a bien été envoyé !',
             'data' => $message,
-            'notification_sent' => $notification['sent'],
+            'notification_queued' => true,
         ], 201);
     }
 

@@ -33,7 +33,7 @@ class GmailMessagingTest extends TestCase
             'email' => 'alice@example.com',
             'subject' => 'Bonjour',
             'message' => 'Je souhaite discuter d\'un projet ensemble.',
-        ])->assertCreated()->assertJsonPath('notification_sent', true);
+        ])->assertCreated()->assertJsonPath('notification_queued', true);
 
         $this->assertDatabaseHas('messages', ['email' => 'alice@example.com']);
         $this->assertCount(1, $this->mailer->messages);
